@@ -36,6 +36,9 @@ REDUCE_PROMPT = ("Below are section notes covering all of \"{name}\" ({pages} pa
                  "headings or bullets, mention page ranges where useful, and reply in the language of the "
                  "user's request.\n\n{notes}")
 REDUCE_LIMIT = 4800  # tokens of notes that fit one reduce step with room for the answer
+INTENT_PROMPT = ("A user attached a document and wrote the message below (it may be in any language). "
+                 "Does the message ask for a summary or overview of the whole document, rather than a "
+                 "specific question about part of it? Answer with one word: yes or no.\n\nMessage: {question}")
 
 
 @dataclass
@@ -125,7 +128,7 @@ class AiService:
             assert self._server
             chunks = self.store.chunks(chat_id)
             facts = [m.text for m in self.store.memories()]
-            if chunks and pdf.is_summary_request(question):
+            if chunks and self._wants_summary(question):
                 result = self._summarize(chunks, question, self._on_token)
             else:
                 result = self._reply(chat_id, question, chunks, facts)
@@ -137,6 +140,19 @@ class AiService:
                       turn=self.snapshot().turn + 1)
         except Exception as exc:
             self._set(busy=False, phase="", error=f"Answer failed: {exc}", turn=self.snapshot().turn + 1)
+
+    def _wants_summary(self, question: str) -> bool:
+        """Whole-document summary or a question about part of it? English keywords answer
+        instantly; anything else (any language) gets a one-word judgement from the model."""
+        if pdf.is_summary_request(question):
+            return True
+        self._set(phase="Reading your request")
+        try:
+            r = self._server.chat([{"role": "user", "content": INTENT_PROMPT.format(question=question[:500])}],
+                                  max_tokens=3, temperature=0)
+        except Exception:
+            return False  # fall back to answering from the most relevant pages
+        return r.text.strip().lower().startswith("yes")
 
     def _reply(self, chat_id: int, question: str, chunks: list[Chunk], facts: list[str]) -> ChatResult:
         system = SYSTEM + memory.system_block(facts)
