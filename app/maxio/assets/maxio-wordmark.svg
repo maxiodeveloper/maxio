@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 245 70" role="img" aria-label="maxio">
+  <defs>
+    <linearGradient id="mx-heat-w" x1="194" y1="60" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8a2a8c"/>
+      <stop offset="0.35" stop-color="#e2445c"/>
+      <stop offset="0.7" stop-color="#f7801e"/>
+      <stop offset="1" stop-color="#ffd25a"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="#e6ebf2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 60 V28 A13 13 0 0 1 31 28 V60 M31 28 A13 13 0 0 1 57 28 V60"/>
+    <circle cx="97" cy="37.5" r="22.5"/>
+    <path d="M119.5 15 V60"/>
+    <path d="M137 15 L177 60 M177 15 L137 60"/>
+  </g>
+  <g fill="none" stroke="url(#mx-heat-w)" stroke-width="10" stroke-linecap="round">
+    <path d="M229.9 19.07 A22.5 22.5 0 1 1 204.1 19.07"/>
+    <path d="M217 2 V36"/>
+  </g>
+</svg>

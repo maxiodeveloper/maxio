@@ -1,0 +1,17 @@
+[project]
+name = "maxio"
+version = "0.1.0"
+description = "One app that unlocks what your PC can do."
+requires-python = ">=3.12"
+dependencies = [
+  "nicegui>=3",
+  "pywebview>=5",
+  "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
