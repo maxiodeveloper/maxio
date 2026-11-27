@@ -14,6 +14,12 @@ Milestones done:
 - **M3 PC Score**: a ~45-second benchmark (CPU one core and all cores, memory, and the
   GPU running the AI model), a score, the maxio apps this rig can run, and a 1200x675
   card saved as PNG to `Pictures\maxio\`. Plus the new "rising m" logo and app icon.
+- **M4 Private AI, full**: many chats (stored in `chats.db`, titled from the first
+  question), long-term memory across chats (facts about the user, extracted locally
+  after each question, visible and deletable in the Memory panel), and PDF reading:
+  questions use the best-matching pages (BM25), "summarize this" reads the whole
+  document section by section and then combines the notes. The 36-page Ethereum
+  whitepaper summarizes offline in about 3.5 minutes on an RX 6650 XT.
 
 Nothing is sent anywhere except the one-time downloads from GitHub and Hugging Face.
 
@@ -71,7 +77,11 @@ that case maxio uses `%USERPROFILE%\.maxio\` instead.
 - `maxio/ai/catalog.py`: pinned engine build and models, with checksums. Bump only after testing on AMD and NVIDIA.
 - `maxio/ai/download.py`: resumable downloads, refused unless the checksum matches.
 - `maxio/ai/server.py`: starts and talks to `llama-server` (OpenAI-style API, localhost only).
-- `maxio/ai/service.py`: background setup and chat state for the window.
+- `maxio/ai/service.py`: background setup and the answer pipeline (history, memory, PDF, summary).
+- `maxio/ai/chats.py`: SQLite store for chats, messages, memories and documents.
+- `maxio/ai/context.py`: fits system prompt, excerpts and history into the 8k window.
+- `maxio/ai/memory.py`: long-term memory extraction (never stores secrets).
+- `maxio/ai/pdf.py`: PDF text, chunking, ranking and summary sections.
 - `maxio/ai/bench.py`: the reproducible speed test.
 - `maxio/ai/winjob.py`: ties llama-server to the app's lifetime (it dies with the app, even on a crash).
 - `maxio/score/`: PC Score (`bench.py` measures, `scoring.py` scores and lists apps, `store.py` keeps runs, `card.py` renders the card and exports it with headless Edge).

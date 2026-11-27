@@ -19,6 +19,7 @@ from nicegui import app, ui
 from nicegui import run as ng_run  # this module has its own run()
 
 from . import __version__
+from .ai import pdf
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .ai.service import AiService
@@ -100,10 +101,33 @@ html, body { background: var(--mx-void); color: var(--mx-text); font-family: var
 .mx-foot b { color: var(--mx-text); font-weight: 700; font-stretch: var(--mx-width-max); }
 
 /* Private AI */
-.mx-ai { flex: 1; display: grid; grid-template-columns: 1fr 300px; width: 100%; min-height: 0; }
+.mx-ai { flex: 1; display: grid; grid-template-columns: 230px 1fr 290px; width: 100%; min-height: 0; }
+.mx-side-list { border-right: 1px solid var(--mx-line); padding: 18px 14px; display: flex; flex-direction: column;
+  gap: 4px; max-height: calc(100vh - 60px - 49px); overflow-y: auto; }
+.mx-side-list .mx-btn { width: 100%; margin-bottom: 12px; }
+.mx-chat-row { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: var(--mx-radius-s);
+  cursor: pointer; color: var(--mx-muted); font-size: var(--mx-step--1); line-height: 1.35; }
+.mx-chat-row:hover { background: var(--mx-surface); color: var(--mx-text); }
+.mx-chat-row.on { background: var(--mx-surface-2); color: var(--mx-text); }
+.mx-chat-row .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-x { opacity: 0; color: var(--mx-faint) !important; min-height: 0 !important; padding: 0 4px !important; }
+.mx-chat-row:hover .mx-x, .mx-mem:hover .mx-x { opacity: 1; }
+.mx-topbar { display: flex; align-items: center; gap: 10px; padding: 12px 32px; border-bottom: 1px solid var(--mx-line);
+  flex-wrap: wrap; min-height: 57px; }
+.mx-topbar .title { font-weight: 700; margin-right: auto; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 45%; }
+.mx-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: var(--mx-radius-pill);
+  border: 1px solid var(--mx-line); background: var(--mx-surface); font-size: var(--mx-step--1); color: var(--mx-text); }
+.mx-chip small { color: var(--mx-muted); }
+.mx-phase { color: var(--mx-accent); font-size: var(--mx-step--1); letter-spacing: .04em; margin-top: 6px; }
+.mx-mem { display: flex; gap: 6px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--mx-line);
+  color: var(--mx-muted); font-size: var(--mx-step--1); line-height: 1.45; }
+.mx-mem:last-child { border-bottom: 0; }
+.mx-mem span { flex: 1; }
+.mx-new-mem { color: var(--mx-up); font-size: var(--mx-step--1); margin-top: 6px; }
 .mx-chat { display: flex; flex-direction: column; border-right: 1px solid var(--mx-line); min-height: 0; }
 .mx-log { flex: 1; overflow-y: auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 22px;
-  max-height: calc(100vh - 60px - 49px - 88px); }
+  max-height: calc(100vh - 60px - 49px - 88px - 57px); }
 .mx-msg { max-width: 760px; line-height: 1.6; }
 .mx-msg.you { align-self: flex-end; background: var(--mx-surface-2); border: 1px solid var(--mx-line);
   padding: 10px 14px; border-radius: var(--mx-radius-m); }
@@ -430,17 +454,43 @@ def status_html(s, model_label: str, model_gb: float) -> str:
             f"No CUDA needed, no cloud.</span></div>")
 
 
+EMPTY_CHAT = ("<div class='mx-empty'><h2>Ask your GPU.</h2>Questions, answers and PDFs never leave this PC. "
+              "Try: <i>“Explain funding rates like I’m new to perps”</i>, or attach a whitepaper and ask "
+              "<i>“summarize this”</i>.</div>")
+
+
+def _meta_html(tps: float, tokens: int, extra: str = "") -> str:
+    return (f"<div class='meta'><b>{tps:.1f} tokens/s</b> · {tokens} tokens{extra} · offline</div>"
+            if tps else "")
+
+
 @ui.page("/ai")
 def ai_page() -> None:
     _head()
     model = pick_model(AI.vram_gb)
+    store = AI.store
     if installed(AI.vram_gb):
         AI.start()  # nothing to download, so warm up straight away
+
+    chats = store.chats()
+    state = {"chat": chats[0].id if chats else store.new_chat(), "turn": AI.snapshot().turn,
+             "answer": None, "meta": None, "phase": None, "memories": None, "chat_list": None}
 
     with ui.element("div").classes("mx"):
         ui.html(header_html("ai"), sanitize=False).classes("w-full")
         with ui.element("div").classes("mx-ai"):
+            with ui.element("div").classes("mx-side-list"):
+                new_btn = ui.button("NEW CHAT").classes("mx-btn")
+                chat_list = ui.element("div")
             with ui.element("div").classes("mx-chat"):
+                with ui.element("div").classes("mx-topbar"):
+                    title = ui.label("").classes("title")
+                    docs = ui.element("div").classes("flex gap-2 items-center")
+                    # Quasar's uploader UI is hidden; a plain button opens its file picker.
+                    upload = ui.upload(auto_upload=True, max_file_size=60_000_000) \
+                        .props("accept=.pdf").classes("hidden")
+                    attach_btn = ui.button("ATTACH PDF", on_click=lambda: upload.run_method("pickFiles")) \
+                        .props("outline").classes("mx-btn-ghost")
                 log = ui.element("div").classes("mx-log")
                 with ui.element("div").classes("mx-ask"):
                     question = ui.input(placeholder="Ask anything. It stays on this PC.").props("borderless")
@@ -449,71 +499,161 @@ def ai_page() -> None:
                 panel = ui.html("", sanitize=False)
                 setup_btn = ui.button(f"DOWNLOAD {model.file.size / 1e9:.1f} GB AND START",
                                       on_click=AI.start).classes("mx-btn")
-                new_btn = ui.button("NEW CHAT").props("outline").classes("mx-btn-ghost")
+                ui.html("<div class='row'><span class='k'>Memory</span><span class='d'>What maxio remembers "
+                        "about you across chats. Stored only on this PC.</span></div>", sanitize=False)
+                memories = ui.element("div")
         ui.html("<footer class='mx-foot'><b>Max out your machine.</b>"
                 "<span>Not financial advice. maxio explains, it never tells you to buy or sell.</span></footer>",
                 sanitize=False).classes("w-full")
 
-    state = {"turn": AI.snapshot().turn, "answer": None, "meta": None, "empty": None}
+    # ---- rendering -------------------------------------------------------------
+    def render_chats() -> None:
+        chat_list.clear()
+        with chat_list:
+            for c in store.chats():
+                row = ui.element("div").classes("mx-chat-row" + (" on" if c.id == state["chat"] else ""))
+                with row:
+                    ui.label(c.title).classes("t")
+                    # click.stop: the row underneath must not reopen the chat being deleted
+                    ui.button("×").props("flat dense size=sm").classes("mx-x") \
+                        .on("click.stop", lambda _, cid=c.id: delete_chat(cid))
+                row.on("click", lambda _, cid=c.id: open_chat(cid))
 
-    def show_empty() -> None:
+    def render_docs() -> None:
+        docs.clear()
+        with docs:
+            for d in store.documents(state["chat"]):
+                with ui.element("div").classes("mx-chip"):
+                    ui.html(f"📄 {escape(d.name)} <small>{d.pages} pages</small>", sanitize=False)
+                    ui.button("×", on_click=lambda _, did=d.id: remove_doc(did)).props("flat dense size=sm")
+
+    def render_memories() -> None:
+        memories.clear()
+        with memories:
+            items = store.memories()
+            if not items:
+                ui.html("<div class='mx-mem'><span>Nothing yet. Tell maxio about how you trade and it "
+                        "will remember.</span></div>", sanitize=False)
+            for m in items:
+                with ui.element("div").classes("mx-mem"):
+                    ui.label(m.text)
+                    ui.button("×", on_click=lambda _, mid=m.id: (store.delete_memory(mid), render_memories())) \
+                        .props("flat dense size=sm").classes("mx-x")
+
+    def add_bubble(role: str, text: str, meta: str = ""):
         with log:
-            state["empty"] = ui.html(
-                "<div class='mx-empty'><h2>Ask your GPU.</h2>Questions and answers never leave this PC. "
-                "Try: <i>“Explain funding rates like I’m new to perps.”</i></div>", sanitize=False)
+            with ui.element("div").classes(f"mx-msg {'you' if role == 'user' else 'bot'}"):
+                ui.html(f"<div class='who'>{'You' if role == 'user' else 'maxio'}</div>", sanitize=False)
+                if role == "user":
+                    ui.label(text)
+                    return None, None, None
+                body = ui.markdown(text)
+                phase = ui.html("", sanitize=False).classes("mx-phase")
+                meta_el = ui.html(meta, sanitize=False)
+                return body, phase, meta_el
 
-    show_empty()
+    def render_log() -> None:
+        log.clear()
+        state["answer"] = None
+        msgs = store.messages(state["chat"])
+        if not msgs:
+            with log:
+                ui.html(EMPTY_CHAT, sanitize=False)
+        for m in msgs:
+            add_bubble(m.role, m.content, _meta_html(m.tps, m.tokens))
+        s = AI.snapshot()
+        if s.busy and s.chat_id == state["chat"]:  # came back to a chat that is still answering
+            state["answer"], state["phase"], state["meta"] = add_bubble("assistant", s.partial or "…")
+        chat = store.chat(state["chat"])
+        title.set_text(chat.title if chat else "")
+        ui.run_javascript("document.querySelector('.mx-log')?.scrollTo(0, 1e9)")
+
+    def refresh_all() -> None:
+        render_chats()
+        render_docs()
+        render_log()
+        render_memories()
+
+    # ---- actions ---------------------------------------------------------------
+    def open_chat(chat_id: int) -> None:
+        state["chat"] = chat_id
+        refresh_all()
+
+    def new_chat() -> None:
+        current = store.messages(state["chat"]) or store.documents(state["chat"])
+        if current:  # don't stack up empty chats
+            state["chat"] = store.new_chat()
+        refresh_all()
+
+    def delete_chat(chat_id: int) -> None:
+        if AI.snapshot().busy and AI.snapshot().chat_id == chat_id:
+            ui.notify("Wait for the answer to finish first")
+            return
+        store.delete_chat(chat_id)
+        if chat_id == state["chat"]:
+            remaining = store.chats()
+            state["chat"] = remaining[0].id if remaining else store.new_chat()
+        refresh_all()
+
+    def remove_doc(doc_id: int) -> None:
+        store.delete_document(doc_id)
+        render_docs()
+
+    async def on_upload(e) -> None:
+        name = e.file.name
+        try:
+            data = await e.file.read()
+            pages = await ng_run.io_bound(pdf.extract_pages, data)
+        except ValueError as exc:
+            ui.notify(f"{name}: {exc}", type="warning", timeout=8000)
+            return
+        chunks = pdf.chunk_pages(pages)
+        store.add_document(state["chat"], name, len(pages), chunks)
+        upload.reset()
+        render_docs()
+        render_chats()
+        ui.notify(f"Read {name}: {len(pages)} pages, on this PC only. Ask about it, or ask for a summary.")
 
     def send() -> None:
         text = (question.value or "").strip()
         turn_before = AI.snapshot().turn  # the answer is done when turn moves past this
-        if not text or not AI.ask(text):
+        if not text or not AI.ask(state["chat"], text):
             return
         state["turn"] = turn_before
-        if state["empty"] is not None:
-            state["empty"].delete()
-            state["empty"] = None
         question.value = ""
-        with log:
-            with ui.element("div").classes("mx-msg you"):
-                ui.html("<div class='who'>You</div>", sanitize=False)
-                ui.label(text)
-            with ui.element("div").classes("mx-msg bot"):
-                ui.html("<div class='who'>maxio</div>", sanitize=False)
-                state["answer"] = ui.markdown("…")
-                state["meta"] = ui.html("", sanitize=False)
+        render_log()  # shows the question (already saved) and the live answer bubble
+        render_chats()
 
-    def new_chat() -> None:
-        if AI.snapshot().busy:
-            return
-        AI.reset()
-        state["answer"] = None
-        log.clear()
-        show_empty()
-
-    ask_btn.on_click(send)
     new_btn.on_click(new_chat)
+    upload.on_upload(on_upload)
+    ask_btn.on_click(send)
     question.on("keydown.enter", send)
+    refresh_all()
 
     def tick() -> None:
         s = AI.snapshot()
         panel.set_content(status_html(s, model.label, model.file.size / 1e9))
         setup_btn.set_visibility(s.stage in ("idle", "error"))
-        new_btn.set_visibility(s.stage == "ready")
-        new_btn.set_enabled(not s.busy)
         setup_btn.set_text("TRY AGAIN" if s.stage == "error" else f"DOWNLOAD {model.file.size / 1e9:.1f} GB AND START")
-        ready = s.stage == "ready" and not s.busy
-        ask_btn.set_enabled(ready)
-        if state["answer"] is not None:
-            state["answer"].set_content(s.partial or "…")
-            if s.turn != state["turn"]:
-                state["turn"] = s.turn
-                if s.last and not s.error:
-                    state["meta"].set_content(
-                        f"<div class='meta'><b>{s.last.tokens_per_second:.1f} tokens/s</b> · {s.last.tokens} tokens · "
-                        f"{escape(s.model)} on {escape(s.device)} · offline</div>")
-                state["answer"] = None
-            ui.run_javascript("document.querySelector('.mx-log')?.scrollTo(0, 1e9)")
+        ask_btn.set_enabled(s.stage == "ready" and not s.busy)
+        if state["answer"] is None:
+            return
+        state["answer"].set_content(s.partial or "…")
+        state["phase"].set_content(escape(s.phase) + "…" if s.phase and s.phase != "Writing" else "")
+        if s.turn != state["turn"]:
+            state["turn"] = s.turn
+            if s.last and not s.error:
+                took = f" · {s.elapsed:.0f} s" if s.elapsed >= 20 else ""
+                note = ""
+                if s.new_memories:
+                    note = "<div class='mx-new-mem'>Remembered: " + escape("; ".join(s.new_memories)) + "</div>"
+                state["meta"].set_content(_meta_html(s.last.tokens_per_second, s.last.tokens, took) + note)
+                render_memories()
+            elif s.error:
+                state["meta"].set_content(f"<div class='mx-note'>{escape(s.error)}</div>")
+            state["phase"].set_content("")
+            state["answer"] = None
+        ui.run_javascript("document.querySelector('.mx-log')?.scrollTo(0, 1e9)")
 
     ui.timer(0.2, tick)
 

@@ -151,6 +151,9 @@ class LlamaServer:
             str(self.exe), "-m", str(self.model_path),
             "--host", "127.0.0.1", "--port", str(self.port),
             "-ngl", str(self.gpu_layers), "-c", str(self.model.context),
+            # One request at a time gets the whole context window. Newer builds default to
+            # several slots, which can split -c between them and silently shorten long chats.
+            "-np", "1",
             "--jinja", *self.extra_args,
         ]
         self.devices = list_devices(self.exe)

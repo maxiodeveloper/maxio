@@ -1,5 +1,13 @@
 """One shared Private AI service for the window: set up once in the background,
-then answer questions. The UI polls ``snapshot()``; worker threads never touch UI."""
+then answer questions in stored chats. The UI polls ``snapshot()``; worker
+threads never touch UI.
+
+An answer goes: chat history from disk -> long-term memory and PDF excerpts in
+the system prompt -> as much history as fits the window -> stream the answer ->
+save it -> one short extra call to update long-term memory. Whole-document
+summaries take a longer path (map each section, then reduce), because a 40-page
+whitepaper doesn't fit an 8k window.
+"""
 
 from __future__ import annotations
 
@@ -7,8 +15,11 @@ import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Iterator
+from typing import Callable, Iterator
 
+from . import memory, pdf
+from .chats import ChatStore, Chunk
+from .context import build_messages, doc_block, est_tokens
 from .server import ChatResult, LlamaServer, ensure_ready, installed
 
 SYSTEM = (
@@ -17,6 +28,14 @@ SYSTEM = (
     "When markets come up, explain and summarise; never tell the user to buy or sell, "
     "and remind them it is not financial advice."
 )
+
+MAP_PROMPT = ("These are pages {a}-{b} of \"{name}\". Write 4 to 8 terse bullet points with the key "
+              "facts, numbers, names and claims on these pages. No introduction.\n\n{text}")
+REDUCE_PROMPT = ("Below are section notes covering all of \"{name}\" ({pages} pages), in order. Using only "
+                 "these notes, answer the user's request: {question}\n\nStructure the answer with short "
+                 "headings or bullets, mention page ranges where useful, and reply in the language of the "
+                 "user's request.\n\n{notes}")
+REDUCE_LIMIT = 4800  # tokens of notes that fit one reduce step with room for the answer
 
 
 @dataclass
@@ -29,8 +48,12 @@ class Snapshot:
     device: str = ""
     layers: str = ""
     busy: bool = False
+    chat_id: int | None = None  # chat being answered right now
+    phase: str = ""  # e.g. "Reading pages 10-18 (2/5)", "Updating memory"
     partial: str = ""
     last: ChatResult | None = None
+    elapsed: float = 0.0  # seconds the last answer took, end to end
+    new_memories: list[str] = field(default_factory=list)
     turn: int = 0  # increments when an answer finishes
 
 
@@ -40,17 +63,26 @@ class AiService:
     _snap: Snapshot = field(default_factory=Snapshot)
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _server: LlamaServer | None = None
-    _history: list[dict] = field(default_factory=list)
+    _store: ChatStore | None = None
+
+    @property
+    def store(self) -> ChatStore:
+        if self._store is None:
+            self._store = ChatStore()
+        return self._store
 
     def snapshot(self) -> Snapshot:
         with self._lock:
-            return Snapshot(**vars(self._snap))
+            s = Snapshot(**vars(self._snap))
+            s.new_memories = list(self._snap.new_memories)
+            return s
 
     def _set(self, **kw) -> None:
         with self._lock:
             for k, v in kw.items():
                 setattr(self._snap, k, v)
 
+    # ---- engine ---------------------------------------------------------------
     def start(self) -> None:
         """Begin setup in the background. Safe to call again after an error."""
         with self._lock:
@@ -70,30 +102,94 @@ class AiService:
         self._set(stage="ready", model=server.model.label, device=server.device or "GPU",
                   layers=f"{layers[0]}/{layers[1]}" if layers else "")
 
-    def ask(self, question: str) -> bool:
+    # ---- answering ------------------------------------------------------------
+    def ask(self, chat_id: int, question: str) -> bool:
+        question = question.strip()
         with self._lock:
-            if self._snap.stage != "ready" or self._snap.busy or not question.strip():
+            if self._snap.stage != "ready" or self._snap.busy or not question:
                 return False
-            self._snap.busy, self._snap.partial = True, ""
-        self._history.append({"role": "user", "content": question.strip()})
-        threading.Thread(target=self._answer, daemon=True).start()
+            self._snap.busy, self._snap.partial, self._snap.chat_id = True, "", chat_id
+            self._snap.phase, self._snap.error, self._snap.new_memories = "Thinking", "", []
+        self.store.add_message(chat_id, "user", question)
+        threading.Thread(target=self._answer, args=(chat_id, question), daemon=True).start()
         return True
 
-    def _answer(self) -> None:
-        def on_token(piece: str) -> None:
-            with self._lock:
-                self._snap.partial += piece
+    def _on_token(self, piece: str) -> None:
+        with self._lock:
+            self._snap.partial += piece
+            self._snap.phase = "Writing"
 
+    def _answer(self, chat_id: int, question: str) -> None:
+        started = time.monotonic()
         try:
             assert self._server
-            messages = [{"role": "system", "content": SYSTEM}] + self._history[-12:]
-            result = self._server.chat(messages, on_token)
-            self._history.append({"role": "assistant", "content": result.text})
-            self._set(busy=False, last=result, partial=result.text, turn=self.snapshot().turn + 1)
+            chunks = self.store.chunks(chat_id)
+            facts = [m.text for m in self.store.memories()]
+            if chunks and pdf.is_summary_request(question):
+                result = self._summarize(chunks, question, self._on_token)
+            else:
+                result = self._reply(chat_id, question, chunks, facts)
+            self.store.add_message(chat_id, "assistant", result.text, result.tokens, result.tokens_per_second)
+            elapsed = time.monotonic() - started
+            self._set(phase="Updating memory", partial=result.text)
+            added = self._remember(chat_id, question, facts)
+            self._set(busy=False, last=result, elapsed=elapsed, new_memories=added, phase="",
+                      turn=self.snapshot().turn + 1)
         except Exception as exc:
-            self._history.pop()
-            self._set(busy=False, error=f"Answer failed: {exc}", turn=self.snapshot().turn + 1)
+            self._set(busy=False, phase="", error=f"Answer failed: {exc}", turn=self.snapshot().turn + 1)
 
+    def _reply(self, chat_id: int, question: str, chunks: list[Chunk], facts: list[str]) -> ChatResult:
+        system = SYSTEM + memory.system_block(facts)
+        if chunks:
+            order = pdf.rank([c.text for c in chunks], question, k=8)
+            system += doc_block([chunks[i] for i in order])
+        history = self.store.messages(chat_id)[:-1]  # the question itself goes last, below
+        messages = build_messages(system, history, question, self._server.model.context)
+        return self._server.chat(messages, self._on_token)
+
+    def _summarize(self, chunks: list[Chunk], question: str,
+                   on_token: Callable[[str], None]) -> ChatResult:
+        """Map: notes per ~9k-character section. Reduce: one answer from all notes."""
+        by_doc: dict[str, list[tuple[int, str]]] = {}
+        for c in chunks:
+            by_doc.setdefault(c.doc_name, []).append((c.page, c.text))
+        work = [(name, a, b, text) for name, cs in by_doc.items() for a, b, text in pdf.summary_sections(cs)]
+        notes: list[str] = []
+        for i, (name, a, b, text) in enumerate(work, start=1):
+            self._set(phase=f"Reading {name}, pages {a}-{b} ({i}/{len(work)})")
+            r = self._server.chat([{"role": "user", "content": MAP_PROMPT.format(a=a, b=b, name=name, text=text)}],
+                                  max_tokens=350, temperature=0.2)
+            notes.append(f"Pages {a}-{b}:\n{r.text}")
+        # Very long documents: fold the notes until they fit one reduce step.
+        while est_tokens("\n\n".join(notes)) > REDUCE_LIMIT and len(notes) > 1:
+            self._set(phase=f"Combining {len(notes)} section notes")
+            folded = []
+            for j in range(0, len(notes), 5):
+                group = "\n\n".join(notes[j:j + 5])
+                r = self._server.chat([{"role": "user", "content": "Merge these notes into at most 8 bullet "
+                                        f"points, keeping page ranges and numbers:\n\n{group}"}],
+                                      max_tokens=400, temperature=0.2)
+                folded.append(r.text)
+            notes = folded
+        names = ", ".join(by_doc)
+        pages = max(c.page for c in chunks)
+        self._set(phase="Writing the summary")
+        prompt = REDUCE_PROMPT.format(name=names, pages=pages, question=question, notes="\n\n".join(notes))
+        return self._server.chat([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+                                 on_token, max_tokens=1100, temperature=0.3)
+
+    def _remember(self, chat_id: int, question: str, known: list[str]) -> list[str]:
+        """Ask the model for durable facts in the user's message; store the new ones."""
+        if not memory.worth_checking(question):
+            return []
+        try:
+            r = self._server.chat([{"role": "user", "content": memory.build_prompt(question, known)}],
+                                  max_tokens=200, temperature=0)
+        except Exception:
+            return []  # memory is a bonus; never fail the answer over it
+        return [f for f in memory.parse_facts(r.text) if self.store.add_memory(f, chat_id)]
+
+    # ---- benchmark access -----------------------------------------------------
     @contextmanager
     def borrow(self, timeout: float = 240) -> Iterator[LlamaServer | None]:
         """Hold the engine for a benchmark: start it if needed, block chat while held.
@@ -123,14 +219,6 @@ class AiService:
             yield self._server
         finally:
             self._set(busy=False)
-
-    def reset(self) -> None:
-        """Forget the conversation (not while an answer is still streaming)."""
-        with self._lock:
-            if self._snap.busy:
-                return
-            self._snap.partial, self._snap.last = "", None
-        self._history.clear()
 
     def stop(self) -> None:
         if self._server:
