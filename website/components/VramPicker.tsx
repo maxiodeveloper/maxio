@@ -13,11 +13,11 @@ interface Tier {
 }
 
 const TIERS: Tier[] = [
-  { gb: 6, label: "6 GB", level: "Basics", fit: 0.35, text: "Small 3 to 4B models. News and sentiment run well; chart reading is a bit slower." },
-  { gb: 8, label: "8 GB", level: "Everything in v1", fit: 0.55, text: "7 to 8B models, compressed to 4-bit. News, sentiment and chart reads all run on the card." },
-  { gb: 12, label: "12 GB", level: "Roomier", fit: 0.7, text: "Same models with a longer memory, so a full day of headlines fits in one pass." },
-  { gb: 16, label: "16 GB", level: "Sharper", fit: 0.85, text: "12 to 14B models. Noticeably sharper chart reads and better reasoning about news." },
-  { gb: 24, label: "24 GB+", level: "Maxed out", fit: 1, text: "Larger models and long context, with room to run several jobs at once." },
+  { gb: 6, label: "6 GB", level: "Basics", fit: 0.35, text: "PC Score, a compact private AI and the trading desk. Image generation works, a little slower." },
+  { gb: 8, label: "8 GB", level: "Everything in release 1", fit: 0.55, text: "7 to 8B chat models, chart reading and transcription all run on the card." },
+  { gb: 12, label: "12 GB", level: "Roomier", fit: 0.7, text: "Longer memory for big documents, faster image generation, and room to earn while idle." },
+  { gb: 16, label: "16 GB", level: "Creator", fit: 0.85, text: "12 to 14B models, video upscaling and heavier creative jobs." },
+  { gb: 24, label: "24 GB+", level: "Maxed out", fit: 1, text: "Large models, several apps at once, and the most demand when you rent out your GPU." },
 ];
 
 /** "Will my rig run it?" picker, compact enough to sit in a card. */

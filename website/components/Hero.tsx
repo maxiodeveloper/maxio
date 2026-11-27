@@ -40,7 +40,8 @@ export function Bar({ value, tall }: { value: number; tall?: boolean }) {
   );
 }
 
-const SIDEBAR = ["Brief", "Charts", "Sentiment", "Rig"];
+const SIDEBAR = ["PC Score", "Private AI", "Studio", "Trading desk", "Earn"];
+const ACTIVE_APP = 3;
 
 function Check() {
   return (
@@ -160,8 +161,8 @@ export function Hero() {
             You bought a supercomputer. <span>You use it to draw candles.</span>
           </h1>
           <p className="hero-lede">
-            maxio turns your trading PC into a private AI analyst. It summarizes crypto news, reads market sentiment and
-            reviews your chart screenshots, all on your own graphics card.
+            maxio unlocks what your PC can really do: a private AI, a creative studio, a trading desk and on-chain
+            tools, all running on your own graphics card. And when you step away, your rig earns for you.
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary" href="#waitlist">
@@ -176,7 +177,7 @@ export function Hero() {
               <Check /> Runs offline
             </li>
             <li>
-              <Check /> No account needed
+              <Check /> No subscription
             </li>
             <li>
               <Check /> AMD and NVIDIA
@@ -188,7 +189,7 @@ export function Hero() {
           <div className="device" aria-label="Demo of the maxio app">
             <div className="device-bar">
               <Wordmark className="device-logo" />
-              <span className="device-title">Morning brief</span>
+              <span className="device-title">Trading desk · Morning brief</span>
               <span className="device-controls" aria-hidden="true">
                 <i />
                 <i />
@@ -198,7 +199,7 @@ export function Hero() {
             <div className="device-body">
               <nav className="device-side" aria-hidden="true">
                 {SIDEBAR.map((s, i) => (
-                  <span key={s} className={i === 0 ? "is-active" : undefined}>
+                  <span key={s} className={i === ACTIVE_APP ? "is-active" : undefined}>
                     {s}
                   </span>
                 ))}

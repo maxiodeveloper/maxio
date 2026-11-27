@@ -196,6 +196,17 @@ p { margin: 0; }
 .feature-example { margin-top: 6px; padding: 12px 14px; border-radius: 8px; background: var(--paper-2); color: var(--ink) !important; font-size: var(--mx-step--1); }
 .feature-example span { display: block; font-size: 0.75rem; font-weight: 650; color: var(--ink-3); }
 
+.feature-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.app-tag { padding: 4px 10px; border-radius: 999px; background: var(--paper-2); border: 1px solid var(--rule); font-size: 0.75rem; font-weight: 650; color: var(--ink-2); }
+
+/* Earn and spend loop: three chips joined by a trace */
+.loop { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.loop::before { content: ""; position: absolute; top: 57px; left: 10%; right: 10%; height: 2px; background: linear-gradient(90deg, var(--mx-heat-1), var(--mx-heat-2), var(--mx-heat-3)); opacity: 0.5; }
+.loop-card { position: relative; display: grid; gap: 12px; align-content: start; padding: 28px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); }
+.loop-card h3 { font-size: 1.25rem; font-weight: 700; }
+.loop-card p { color: var(--ink-2); }
+.note { margin-top: 24px; font-size: var(--mx-step--1); color: var(--ink-2); }
+
 /* Product showcase (dark UI on a light page) */
 .pill-note { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--glass-line); font-size: 0.75rem; color: var(--mx-muted); white-space: nowrap; }
 .desk { border-radius: var(--radius); overflow: hidden; background: var(--mx-surface); color: var(--mx-text); border: 1px solid #1d2636; box-shadow: 0 30px 70px -30px rgb(14 20 32 / 0.45); }
@@ -342,7 +353,9 @@ p { margin: 0; }
 @media (max-width: 1000px) {
   .hero-grid, .split, .faq-wrap { grid-template-columns: minmax(0, 1fr); }
   .hero-traces { width: 640px; right: -200px; opacity: 0.6; }
-  .feature-grid { grid-template-columns: minmax(0, 1fr); }
+  .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loop { grid-template-columns: minmax(0, 1fr); }
+  .loop::before { display: none; }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 0; }
   .steps::before { display: none; }
   .desk-body { grid-template-columns: minmax(0, 1fr); }
@@ -368,6 +381,7 @@ p { margin: 0; }
   .meters { grid-template-columns: minmax(0, 1fr); }
   .meter + .meter { border-left: 0; border-top: 1px solid var(--glass-line); }
   .steps { grid-template-columns: minmax(0, 1fr); }
+  .feature-grid { grid-template-columns: minmax(0, 1fr); }
   .desk-row { grid-template-columns: 32px minmax(0, 1fr) 56px 48px; gap: 8px; padding: 10px 8px; }
   .spark { width: 56px; }
   .desk-detail { padding: 18px; }

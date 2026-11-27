@@ -6,70 +6,129 @@ import { VramPicker } from "../components/VramPicker";
 import { Wordmark } from "../components/Wordmark";
 
 const SPECS: Array<[string, string]> = [
-  ["Runs on", "Your own GPU"],
+  ["Apps in one install", "6"],
   ["Data sent to servers", "0 bytes"],
   ["Minimum video memory", "6 GB"],
-  ["Works offline", "Yes"],
+  ["Subscription", "None"],
 ];
 
-const FEATURES = [
-  {
-    icon: Glyphs.news,
-    title: "News digest",
-    body: "Reads the crypto headlines you follow and keeps only the few that can move your coins, each with one line on why it matters.",
-    example: "3 of 44 headlines matter for SOL today.",
-  },
+const APPS = [
   {
     icon: Glyphs.gauge,
-    title: "Sentiment read",
-    body: "Scores the mood around each coin across news and social posts, so you notice when the crowd turns before you scroll through it yourself.",
-    example: "BTC sentiment 62/100, up 14 since yesterday.",
+    tag: "Start here",
+    title: "PC Score",
+    body: "Benchmark your machine in a minute. See your score, how it ranks against other rigs, and exactly which apps it can run.",
+    example: "Score 7,420. Top 18% of rigs.",
+  },
+  {
+    icon: Glyphs.chat,
+    tag: "Every day",
+    title: "Private AI",
+    body: "A chat assistant that runs offline. Ask questions, read your documents, get help with code. No subscription, and nothing leaves your PC.",
+    example: "Summarize this 40-page whitepaper.",
+  },
+  {
+    icon: Glyphs.studio,
+    tag: "Every day",
+    title: "Creative studio",
+    body: "Generate images and memes, upscale video, and transcribe or translate Spaces and podcasts, all on your graphics card.",
+    example: "Transcribe a 2-hour Space into English and Indonesian.",
   },
   {
     icon: Glyphs.candles,
-    title: "Chart read",
-    body: "Drop in a chart screenshot and get a plain-language read of structure, key levels and what would change the picture.",
-    example: "4h: holding above the range high.",
+    tag: "For traders",
+    title: "Trading desk",
+    body: "News digests, sentiment scores and chart reads for the coins you follow, ready before the market moves.",
+    example: "BTC sentiment 62/100, up 14 since yesterday.",
+  },
+  {
+    icon: Glyphs.shield,
+    tag: "Web3",
+    title: "On-chain guard",
+    body: "A local agent that watches your wallets, tracks airdrops and flags risky contracts before you sign. Your watchlist stays on your PC.",
+    example: "This contract can move every token you approved.",
+  },
+  {
+    icon: Glyphs.node,
+    tag: "Earn",
+    title: "Nodes and provers",
+    body: "Run nodes, validators and zk provers with one click and collect their rewards. No command line, no server to rent.",
+    example: "Prover running. Rewards go to your wallet.",
   },
 ];
 
 const STEPS = [
-  { icon: Glyphs.gpu, title: "Detect", body: "maxio checks your graphics card, its memory and drivers, and tells you what it can run." },
-  { icon: Glyphs.download, title: "Load", body: "It downloads models that fit your card, once. After that the analysis runs without internet." },
-  { icon: Glyphs.eye, title: "Read", body: "Point it at the news you follow and drop in your chart screenshots." },
-  { icon: Glyphs.doc, title: "Brief", body: "Every morning you get a short brief: what moved, how the mood shifted and what your charts say." },
+  { icon: Glyphs.gpu, title: "Scan", body: "maxio benchmarks your PC, gives it a score and shows which apps your hardware can run." },
+  { icon: Glyphs.download, title: "Install", body: "Pick an app and maxio sets it up with the right models for your card. One click, no setup." },
+  { icon: Glyphs.chat, title: "Use", body: "Chat, create, trade and guard your wallets every day, privately, on your own GPU." },
+  { icon: Glyphs.coin, title: "Earn", body: "When you step away, maxio rents out your idle GPU and runs provers for you. Tokens come in on their own." },
+];
+
+const LOOP = [
+  {
+    icon: Glyphs.coin,
+    title: "Earn",
+    body: "Rent your idle GPU to the maxio network, or run nodes and provers. Tokens arrive while you sleep.",
+  },
+  {
+    icon: Glyphs.shield,
+    title: "Hold",
+    body: "Holding tokens gives you discounts and early access to new apps.",
+  },
+  {
+    icon: Glyphs.studio,
+    title: "Spend",
+    body: "Use tokens for premium AI models, heavy creative jobs, or extra GPU power borrowed from other rigs.",
+  },
 ];
 
 const COMPARE: Array<[string, string, string]> = [
   ["Where the AI runs", "Provider's servers", "Your graphics card"],
-  ["Who sees your prompts", "The provider", "Only you"],
+  ["Who sees your prompts and files", "The provider", "Only you"],
   ["Needs an account", "Yes", "No"],
   ["Works offline", "No", "Yes"],
-  ["Cost per question", "Subscription or credits", "Your electricity"],
+  ["Cost", "Monthly subscription", "Free core apps"],
 ];
 
 const ROADMAP = [
-  { when: "Now", title: "Private AI desk", body: "News digest, sentiment and chart reads on your own GPU. In development for Windows.", now: true },
-  { when: "Next", title: "Earn while you sleep", body: "Rent your idle GPU to the maxio network and earn tokens while you are away." },
-  { when: "Later", title: "Spend what you earn", body: "Use tokens for premium tools, or borrow extra GPU power from other rigs when you need it." },
+  {
+    when: "Now",
+    title: "PC Score, private AI and trading desk",
+    body: "The first Windows release: benchmark your rig, chat with a local AI and get your morning trading brief.",
+    now: true,
+  },
+  {
+    when: "Next",
+    title: "Creative studio and on-chain guard",
+    body: "Local image, video and audio tools, plus an agent that watches your wallets and the contracts you sign.",
+  },
+  {
+    when: "Later",
+    title: "Earn mode, nodes and the token",
+    body: "Rent out idle GPU time, run provers with one click, and spend tokens across every app.",
+  },
 ];
 
 const FAQ: Array<[string, string]> = [
   [
-    "Is maxio financial advice?",
-    "No. maxio summarizes and explains what is happening so you can make your own decisions. It never tells you to buy or sell.",
+    "What is maxio?",
+    "A Windows app that finds out what your PC can do and unlocks it: a private AI, a creative studio, a trading desk, on-chain tools, and a way to earn from hardware that would otherwise sit idle.",
+  ],
+  [
+    "Is the trading desk financial advice?",
+    "No. It summarizes and explains what is happening so you can make your own decisions. It never tells you to buy or sell.",
   ],
   [
     "Does it need the internet?",
-    "Only to download the models once and to fetch the news you follow. The analysis itself runs on your graphics card, and your prompts and screenshots never leave your PC.",
+    "Only to download apps and models, fetch the news you follow and read on-chain data. The AI itself runs on your graphics card, and your prompts and files never leave your PC.",
   ],
   [
     "Which graphics cards work?",
-    "AMD Radeon and NVIDIA GeForce cards with at least 6 GB of video memory. 8 GB covers everything in the first version. maxio runs through Vulkan, so you do not need CUDA.",
+    "AMD Radeon and NVIDIA GeForce cards with at least 6 GB of video memory. 8 GB covers the first release. maxio runs through Vulkan, so you do not need CUDA.",
   ],
   [
     "What will it cost?",
-    "The core tools are free. Premium tools will use maxio tokens, which you will be able to earn by renting out your idle GPU.",
+    "The core apps are free. Premium models and heavy jobs will use maxio tokens, which you will be able to earn by renting out your idle GPU.",
   ],
   ["When can I try it?", "We are building the Windows version now. Join the waitlist and we will email you when early access opens."],
 ];
@@ -87,10 +146,10 @@ export default function Home() {
             <Wordmark className="wordmark" />
           </a>
           <nav className="header-nav" aria-label="Main">
-            <a href="#features">Features</a>
+            <a href="#apps">Apps</a>
             <a href="#how">How it works</a>
+            <a href="#earn">Earn</a>
             <a href="#privacy">Privacy</a>
-            <a href="#hardware">Hardware</a>
             <a href="#faq">FAQ</a>
           </nav>
           <a className="btn btn-primary btn-small" href="#waitlist">
@@ -114,25 +173,28 @@ export default function Home() {
           </dl>
         </section>
 
-        <section className="section" id="features">
+        <section className="section" id="apps">
           <div className="container">
             <div className="section-head">
-              <p className="kicker">What it does</p>
-              <h2>One analyst, three morning jobs</h2>
+              <p className="kicker">What&apos;s inside</p>
+              <h2>One app. Everything your rig can do.</h2>
               <p className="section-lede">
-                maxio does the reading you would otherwise do yourself before the market opens, using the computer you
-                already own.
+                maxio scans your PC, then unlocks the tools your hardware can actually run. Each one installs with a
+                click and runs on your own graphics card.
               </p>
             </div>
             <div className="feature-grid">
-              {FEATURES.map((f) => (
-                <article key={f.title} className="feature">
-                  <ChipIcon>{f.icon}</ChipIcon>
-                  <h3>{f.title}</h3>
-                  <p>{f.body}</p>
+              {APPS.map((a) => (
+                <article key={a.title} className="feature">
+                  <div className="feature-top">
+                    <ChipIcon>{a.icon}</ChipIcon>
+                    <span className="app-tag">{a.tag}</span>
+                  </div>
+                  <h3>{a.title}</h3>
+                  <p>{a.body}</p>
                   <p className="feature-example">
                     <span>Example</span>
-                    {f.example}
+                    {a.example}
                   </p>
                 </article>
               ))}
@@ -143,9 +205,11 @@ export default function Home() {
         <section className="section section-tint" id="desk">
           <div className="container">
             <div className="section-head section-head-center">
-              <p className="kicker">The app</p>
+              <p className="kicker">Inside the trading desk</p>
               <h2>Your morning brief, in one screen</h2>
-              <p className="section-lede">Pick a coin to see what maxio has already read, scored and charted for you.</p>
+              <p className="section-lede">
+                One of the apps in maxio. Pick a coin to see what it has already read, scored and charted for you.
+              </p>
             </div>
             <Desk />
           </div>
@@ -155,7 +219,7 @@ export default function Home() {
           <div className="container">
             <div className="section-head">
               <p className="kicker">How it works</p>
-              <h2>From idle hardware to a daily brief</h2>
+              <h2>From idle hardware to a machine that works for you</h2>
             </div>
             <ol className="steps">
               {STEPS.map((s, i) => (
@@ -172,20 +236,42 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="section section-tint" id="earn">
+          <div className="container">
+            <div className="section-head">
+              <p className="kicker">Earn and spend</p>
+              <h2>Your rig pays its own way</h2>
+              <p className="section-lede">
+                maxio runs on a simple loop. Your idle GPU earns tokens, and tokens unlock more of what your rig can do.
+              </p>
+            </div>
+            <ol className="loop">
+              {LOOP.map((l) => (
+                <li key={l.title} className="loop-card">
+                  <ChipIcon>{l.icon}</ChipIcon>
+                  <h3>{l.title}</h3>
+                  <p>{l.body}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="note">Earn mode and the token arrive in a later release. The core apps are free from day one.</p>
+          </div>
+        </section>
+
         <section className="section section-dark" id="privacy">
           <CircuitTraces className="privacy-traces" />
           <div className="container split">
             <div>
               <p className="kicker">Privacy</p>
-              <h2>Your edge stays on your desk</h2>
+              <h2>Your data stays on your desk</h2>
               <p className="section-lede">
-                When you ask a cloud chatbot about a trade, you type your position, your levels and your plan into
-                someone else&apos;s server. maxio runs the model on your machine instead.
+                Your prompts, documents, wallets and trading plans are exactly what you should not upload. maxio runs
+                the models on your machine instead of someone else&apos;s server.
               </p>
               <ul className="ticks">
                 <li>No account and no sign-in</li>
-                <li>Prompts and screenshots stay on your PC</li>
-                <li>Analysis keeps working with the network unplugged</li>
+                <li>Prompts, files and screenshots stay on your PC</li>
+                <li>The AI keeps working with the network unplugged</li>
               </ul>
             </div>
             <div className="table-card">
@@ -195,7 +281,7 @@ export default function Home() {
                     <th scope="col">
                       <span className="sr-only">Question</span>
                     </th>
-                    <th scope="col">Cloud chatbot</th>
+                    <th scope="col">Cloud AI</th>
                     <th scope="col">maxio</th>
                   </tr>
                 </thead>

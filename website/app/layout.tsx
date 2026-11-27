@@ -14,7 +14,7 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: "maxio · Max out your machine",
   description:
-    "maxio turns your trading rig into a private AI analyst. News digests, sentiment and chart reads, all on your own GPU.",
+    "maxio unlocks what your PC can do: private AI, a creative studio, a trading desk and on-chain tools on your own GPU, plus tokens when it sits idle.",
 };
 
 export const viewport: Viewport = {

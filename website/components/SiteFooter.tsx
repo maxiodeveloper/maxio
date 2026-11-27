@@ -6,16 +6,17 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   {
     title: "Product",
     links: [
-      ["Features", "#features"],
-      ["The app", "#desk"],
+      ["Apps", "#apps"],
+      ["Trading desk", "#desk"],
       ["How it works", "#how"],
-      ["Hardware", "#hardware"],
+      ["Earn and spend", "#earn"],
     ],
   },
   {
     title: "Trust",
     links: [
       ["Privacy", "#privacy"],
+      ["Hardware", "#hardware"],
       ["Roadmap", "#roadmap"],
       ["FAQ", "#faq"],
     ],
@@ -40,7 +41,7 @@ export function SiteFooter() {
         <div className="container footer-grid">
           <div className="footer-brand">
             <Wordmark className="footer-wordmark" />
-            <p>Max out your machine. A private AI analyst for crypto traders, running on hardware you already own.</p>
+            <p>Max out your machine. One app that unlocks what your PC can do, running on hardware you already own.</p>
           </div>
           {COLUMNS.map((col) => (
             <nav key={col.title} className="footer-col" aria-label={col.title}>
