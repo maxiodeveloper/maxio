@@ -1,7 +1,11 @@
-@import "../../brand/tokens.css";
-
 /* Layout: left-aligned editorial column (max 1120px). Cold slate everywhere;
-   heat appears only in the logo, the meters and the powered-on hero. */
+   heat appears only in the logo, the meters and the powered-on hero.
+   Brand tokens (--mx-*) come from ../brand/tokens.css, imported in layout.tsx. */
+
+:root {
+  /* next/font serves Archivo under a generated family name */
+  --mx-font: var(--font-archivo), "Segoe UI", system-ui, -apple-system, sans-serif;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 80px; }
@@ -163,10 +167,10 @@ p { margin: 0; color: var(--mx-muted); max-width: 62ch; }
 .vram-picker button[aria-checked="true"] { background: var(--mx-text); color: var(--mx-void); border-color: var(--mx-text); }
 .fit { background: var(--mx-surface); border: 1px solid var(--mx-line); padding: 24px; display: grid; gap: 16px; min-width: 0; }
 .fit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-#fit-label { font-size: var(--mx-step-3); font-weight: 800; font-stretch: 118%; font-variant-numeric: tabular-nums; line-height: 1; }
-#fit-level { color: var(--mx-heat-4); font-weight: 600; }
+.fit-label { font-size: var(--mx-step-3); font-weight: 800; font-stretch: 118%; font-variant-numeric: tabular-nums; line-height: 1; }
+.fit-level { font-weight: 600; }
 .fit .bar > i { transition: width .7s var(--mx-ease-out); }
-#fit-text { color: var(--mx-text); }
+.fit-text { color: var(--mx-text); }
 
 .roadmap { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--mx-line); }
 .roadmap li { padding: 24px 28px 0 0; display: grid; gap: 10px; align-content: start; position: relative; }
