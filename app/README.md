@@ -21,6 +21,14 @@ Milestones done:
   document section by section and then combines the notes. The 36-page Ethereum
   whitepaper summarizes offline in about 3.5 minutes on an RX 6650 XT.
 
+UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
+core of light filaments with every app as a light form on its X and Y axes. Opened apps
+(PC Score, Private AI) share a header where a mini core is the Home button and every app
+is a small form. Drawing: `maxio/assets/ui/core.js`, placed by `assets/home.js` and
+`assets/screens.js`. UI text uses Geist, numbers Geist Mono, both bundled in
+`maxio/assets/ui/fonts/` (SIL OFL); the wordmark keeps Archivo. Live GPU load and VRAM
+come from Windows performance counters (`maxio/telemetry.py`).
+
 Nothing is sent anywhere except the one-time downloads from GitHub and Hugging Face.
 
 ## Run

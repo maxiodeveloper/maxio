@@ -60,6 +60,43 @@ def score_label(run: dict | None, now: datetime) -> str:
     return f"{run['score']:,}{partial} · measured {when(run.get('at', ''), now)}".rstrip(" ·")
 
 
+def short_cpu(name: str) -> str:
+    """'Intel Core i5-12400' -> 'i5-12400'; 'AMD Ryzen 7 5800X' -> 'Ryzen 7 5800X'."""
+    return re.sub(r"^(Intel Core|Intel|AMD)\s+", "", name.strip()) or name
+
+
+def stamp(at: str, now: datetime) -> str:
+    """ISO timestamp -> 'Today, 18:42', 'Yesterday, 09:03' or '25 Nov, 21:10'."""
+    try:
+        then = datetime.fromisoformat(at)
+    except ValueError:
+        return at
+    day = when(at, now)
+    clock = then.strftime("%H:%M")
+    if day == "today":
+        return f"Today, {clock}"
+    if day == "yesterday":
+        return f"Yesterday, {clock}"
+    return f"{then.day} {then.strftime('%b')}, {clock}"
+
+
+def delta_label(current: int, previous: int | None) -> str:
+    if previous is None:
+        return "First run"
+    d = current - previous
+    return f"{d:+,} since last run" if d else "Same as last run"
+
+
+def chat_groups(chats: list, now: datetime) -> list[tuple[str, list]]:
+    """Group chats (with an ISO ``updated``) into Today / This week / Earlier, keeping order."""
+    groups: dict[str, list] = {"Today": [], "This week": [], "Earlier": []}
+    for c in chats:
+        day = when(c.updated, now)
+        days = 0 if day == "today" else 1 if day == "yesterday" else int(day.split()[0]) if day else 99
+        groups["Today" if days == 0 else "This week" if days < 7 else "Earlier"].append(c)
+    return [(label, items) for label, items in groups.items() if items]
+
+
 def ai_label(is_installed: bool, model: str, tokens_per_second: float, download_gb: float) -> str:
     if not is_installed:
         return f"Set up · {download_gb:.1f} GB, one time"

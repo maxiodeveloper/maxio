@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
 
-from maxio.home import ai_label, greeting, name_from_memories, rig_line, score_label, short_gpu, when
+from collections import namedtuple
+
+from maxio.home import (ai_label, chat_groups, delta_label, greeting, name_from_memories, rig_line, score_label,
+                        short_cpu, short_gpu, stamp, when)
 from maxio.telemetry import Load
 
 TZ = timezone(timedelta(hours=7))
@@ -44,3 +47,28 @@ def test_labels():
     assert ai_label(True, "Qwen3 8B", 50.6, 5.0) == "Ready · Qwen3 8B · 51 tok/s"
     assert ai_label(True, "Qwen3 8B", 0, 5.0) == "Ready · Qwen3 8B"
     assert ai_label(False, "Qwen3 8B", 0, 5.03) == "Set up · 5.0 GB, one time"
+
+
+def test_short_cpu_and_stamp():
+    assert short_cpu("Intel Core i5-12400") == "i5-12400"
+    assert short_cpu("AMD Ryzen 7 5800X") == "Ryzen 7 5800X"
+    assert stamp("2026-11-28T18:42:00+07:00", EVENING) == "Today, 18:42"
+    assert stamp("2026-11-27T09:03:00+07:00", EVENING) == "Yesterday, 09:03"
+    assert stamp("2026-11-25T21:10:00+07:00", EVENING) == "25 Nov, 21:10"
+
+
+def test_delta_label():
+    assert delta_label(1816, 1802) == "+14 since last run"
+    assert delta_label(1790, 1802) == "-12 since last run"
+    assert delta_label(1816, 1816) == "Same as last run"
+    assert delta_label(1816, None) == "First run"
+
+
+def test_chat_groups():
+    Chat = namedtuple("Chat", "id title updated")
+    chats = [Chat(1, "a", "2026-11-28T19:00:00+07:00"), Chat(2, "b", "2026-11-26T10:00:00+07:00"),
+             Chat(3, "c", "2026-11-01T10:00:00+07:00")]
+    groups = chat_groups(chats, EVENING)
+    assert [(label, [c.id for c in items]) for label, items in groups] == [
+        ("Today", [1]), ("This week", [2]), ("Earlier", [3])]
+    assert chat_groups([], EVENING) == []

@@ -159,6 +159,10 @@ class AiService:
         if chunks:
             order = pdf.rank([c.text for c in chunks], question, k=8)
             system += doc_block([chunks[i] for i in order])
+            # Reading ~3k tokens of excerpts takes the model a few seconds; say what it is doing.
+            self._set(phase="Reading the relevant pages")
+        else:
+            self._set(phase="Thinking")
         history = self.store.messages(chat_id)[:-1]  # the question itself goes last, below
         messages = build_messages(system, history, question, self._server.model.context)
         return self._server.chat(messages, self._on_token)
