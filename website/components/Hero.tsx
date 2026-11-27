@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { heatAt } from "../../brand/tokens";
-import { HeatTerrain } from "./HeatTerrain";
-import { Token } from "./Token";
+import { CircuitTraces } from "./Ornaments";
 import { PowerMark, Wordmark } from "./Wordmark";
 
 type Load = { gpu: number; vram: number };
@@ -25,9 +24,6 @@ const BRIEF: Line[] = [
   ["", "Sentiment"],
   ["up", "BTC 62/100  ▲ from 48"],
   ["down", "ETH 44/100  ▼ from 51"],
-  ["", ""],
-  ["", "Chart read, BTC 4h (your screenshot):"],
-  ["", "Holding above the prior range high. The read flips if price closes back inside the range."],
 ];
 
 function prefersReducedMotion(): boolean {
@@ -46,6 +42,14 @@ export function Bar({ value, tall }: { value: number; tall?: boolean }) {
 
 const SIDEBAR = ["Brief", "Charts", "Sentiment", "Rig"];
 
+function Check() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function Hero() {
   const [on, setOn] = useState(false);
   const [load, setLoad] = useState<Load>(IDLE);
@@ -55,12 +59,10 @@ export function Hero() {
   const loadRef = useRef<Load>(IDLE);
   const onRef = useRef(false);
   const frame = useRef(0);
-  const jitter = useRef<number | undefined>(undefined);
   const typing = useRef<number | undefined>(undefined);
 
   const animateTo = useCallback((target: Load, ms: number) => {
     cancelAnimationFrame(frame.current);
-    window.clearTimeout(jitter.current);
     if (prefersReducedMotion()) {
       loadRef.current = target;
       setLoad(target);
@@ -77,13 +79,7 @@ export function Hero() {
       };
       loadRef.current = next;
       setLoad(next);
-      if (t < 1) {
-        frame.current = requestAnimationFrame(step);
-      } else if (onRef.current) {
-        jitter.current = window.setTimeout(() => {
-          animateTo({ gpu: ON.gpu + (Math.random() - 0.5) * 8, vram: ON.vram + (Math.random() - 0.5) * 0.2 }, 500);
-        }, 600);
-      }
+      if (t < 1) frame.current = requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
   }, []);
@@ -116,18 +112,16 @@ export function Hero() {
       } else {
         setPartial(text.slice(0, char));
       }
-      typing.current = window.setTimeout(tick, char === 0 ? 120 : 16);
+      typing.current = window.setTimeout(tick, char === 0 ? 110 : 14);
     };
-    typing.current = window.setTimeout(tick, 500);
+    typing.current = window.setTimeout(tick, 400);
   }, []);
 
   const setPower = useCallback(
     (next: boolean) => {
       onRef.current = next;
       setOn(next);
-      // Lets the heat terrain warm up with the rig.
-      window.dispatchEvent(new CustomEvent("maxio:power", { detail: next }));
-      animateTo(next ? ON : IDLE, next ? 1400 : 800);
+      animateTo(next ? ON : IDLE, next ? 1200 : 700);
       if (next) typeBrief();
       else {
         window.clearTimeout(typing.current);
@@ -138,15 +132,14 @@ export function Hero() {
     [animateTo, typeBrief],
   );
 
-  // The rig wakes itself once the preloader has cleared.
+  // Show the product working shortly after the page opens.
   useEffect(() => {
     const t = window.setTimeout(() => {
       if (!onRef.current) setPower(true);
-    }, prefersReducedMotion() ? 0 : 2400);
+    }, prefersReducedMotion() ? 0 : 700);
     return () => {
       window.clearTimeout(t);
       window.clearTimeout(typing.current);
-      window.clearTimeout(jitter.current);
       cancelAnimationFrame(frame.current);
     };
   }, [setPower]);
@@ -155,101 +148,113 @@ export function Hero() {
   const showIdleText = !on && lines.length === 0 && partial === null;
 
   return (
-    <section className="hero" id="top" data-power={on ? "on" : "off"} data-progress="through">
-      <HeatTerrain className="hero-terrain" />
-
-      <Token variant="heat" size={118} className="tk tk-1" />
-      <Token variant="graphite" size={86} className="tk tk-2" />
-      <Token variant="pearl" size={64} className="tk tk-3" />
-      <Token variant="heat" size={54} className="tk tk-4" />
-      <Token variant="graphite" size={104} className="tk tk-5" />
-
-      <div className="hero-copy inner">
-        <h1 className="hook">
-          You bought a <span className="hl">supercomputer</span>.
-          <span className="hook-b">You use it to draw candles.</span>
-        </h1>
-        <p className="lede">maxio turns your trading rig into a private AI analyst that runs on your own GPU.</p>
-        <div className="actions">
-          <a className="btn-tag" href="#waitlist">
-            Join the waitlist
-          </a>
-          <a className="btn-tag btn-tag-ghost" href="#how">
-            See how it works
-          </a>
-        </div>
-      </div>
-
-      <div className="device-wrap inner" data-progress="enter">
-        <div className="device" aria-label="Demo of the maxio app running on a trading PC">
-          <div className="device-bar">
-            <Wordmark className="device-logo" />
-            <span className="device-title">Morning brief</span>
-            <span className="device-controls" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
+    <section className="hero" id="top" data-power={on ? "on" : "off"}>
+      <CircuitTraces className="hero-traces" />
+      <div className="container hero-grid">
+        <div className="hero-copy">
+          <span className="badge">
+            <i aria-hidden="true" />
+            Early access for Windows
+          </span>
+          <h1 className="hero-title">
+            You bought a supercomputer. <span>You use it to draw candles.</span>
+          </h1>
+          <p className="hero-lede">
+            maxio turns your trading PC into a private AI analyst. It summarizes crypto news, reads market sentiment and
+            reviews your chart screenshots, all on your own graphics card.
+          </p>
+          <div className="hero-actions">
+            <a className="btn btn-primary" href="#waitlist">
+              Join the waitlist
+            </a>
+            <a className="btn btn-outline" href="#how">
+              See how it works
+            </a>
           </div>
-          <div className="device-body">
-            <nav className="device-side" aria-hidden="true">
-              {SIDEBAR.map((s, i) => (
-                <span key={s} className={i === 0 ? "is-active" : undefined}>
-                  {s}
-                </span>
-              ))}
-            </nav>
-            <div className="device-main">
-              <div className="rig-head">
-                <button
-                  className="power"
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={on ? "Turn maxio off" : "Turn maxio on"}
-                  onClick={() => setPower(!on)}
-                >
-                  <PowerMark />
-                </button>
-                <div className="rig-status">
-                  <span className="rig-title">{on ? "maxio running" : "Rig idle"}</span>
-                  <span className="rig-sub">Example rig · Radeon RX 6650 XT · 8 GB</span>
-                </div>
-              </div>
+          <ul className="hero-trust">
+            <li>
+              <Check /> Runs offline
+            </li>
+            <li>
+              <Check /> No account needed
+            </li>
+            <li>
+              <Check /> AMD and NVIDIA
+            </li>
+          </ul>
+        </div>
 
-              <dl className="meters">
-                <div className="meter">
-                  <dt>GPU load</dt>
-                  <dd style={{ color: g > 0.15 ? heatAt(0.45 + g * 0.45) : undefined }}>{Math.round(g * 100)}%</dd>
-                  <Bar value={g} />
+        <div className="product-frame">
+          <div className="device" aria-label="Demo of the maxio app">
+            <div className="device-bar">
+              <Wordmark className="device-logo" />
+              <span className="device-title">Morning brief</span>
+              <span className="device-controls" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+            <div className="device-body">
+              <nav className="device-side" aria-hidden="true">
+                {SIDEBAR.map((s, i) => (
+                  <span key={s} className={i === 0 ? "is-active" : undefined}>
+                    {s}
+                  </span>
+                ))}
+              </nav>
+              <div className="device-main">
+                <div className="rig-head">
+                  <button
+                    className="power"
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={on ? "Turn maxio off" : "Turn maxio on"}
+                    onClick={() => setPower(!on)}
+                  >
+                    <PowerMark />
+                  </button>
+                  <div className="rig-status">
+                    <span className="rig-title">{on ? "maxio running" : "Rig idle"}</span>
+                    <span className="rig-sub">Example rig · Radeon RX 6650 XT · 8 GB</span>
+                  </div>
                 </div>
-                <div className="meter">
-                  <dt>VRAM</dt>
-                  <dd>{load.vram.toFixed(1)} / 8.0 GB</dd>
-                  <Bar value={load.vram / VRAM_TOTAL} />
-                </div>
-              </dl>
 
-              <div className="console" aria-live="polite">
-                <div className="console-head">
-                  <span>Today, 07:30</span>
-                  <span>Example output</span>
+                <dl className="meters">
+                  <div className="meter">
+                    <dt>GPU load</dt>
+                    <dd style={{ color: g > 0.15 ? heatAt(0.45 + g * 0.45) : undefined }}>{Math.round(g * 100)}%</dd>
+                    <Bar value={g} />
+                  </div>
+                  <div className="meter">
+                    <dt>VRAM</dt>
+                    <dd>{load.vram.toFixed(1)} / 8.0 GB</dd>
+                    <Bar value={load.vram / VRAM_TOTAL} />
+                  </div>
+                </dl>
+
+                <div className="console" aria-live="polite">
+                  <div className="console-head">
+                    <span>Today, 07:30</span>
+                    <span>Example output</span>
+                  </div>
+                  <pre>
+                    {showIdleText
+                      ? "Press the power button to wake your rig."
+                      : lines.map(([cls, text], i) => (
+                          <span key={i}>
+                            <span className={cls || undefined}>{text}</span>
+                            {i < lines.length - 1 || partial !== null ? "\n" : null}
+                          </span>
+                        ))}
+                    {partial !== null && (
+                      <>
+                        {partial}
+                        <span className="caret" />
+                      </>
+                    )}
+                  </pre>
                 </div>
-                <pre>
-                  {showIdleText
-                    ? "Press the power button to wake your rig."
-                    : lines.map(([cls, text], i) => (
-                        <span key={i}>
-                          <span className={cls || undefined}>{text}</span>
-                          {i < lines.length - 1 || partial !== null ? "\n" : null}
-                        </span>
-                      ))}
-                  {partial !== null && (
-                    <>
-                      {partial}
-                      <span className="caret" />
-                    </>
-                  )}
-                </pre>
               </div>
             </div>
           </div>

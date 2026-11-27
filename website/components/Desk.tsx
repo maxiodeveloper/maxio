@@ -80,7 +80,7 @@ export function Desk() {
   const coin = COINS[sel];
 
   return (
-    <div className="desk" data-progress="enter">
+    <div className="desk">
       <div className="desk-bar">
         <span className="desk-title">Watchlist</span>
         <span className="pill-note">Example data</span>
