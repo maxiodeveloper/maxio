@@ -143,7 +143,7 @@ export default function Home() {
       <header className="site-header">
         <div className="container header-inner">
           <a className="header-brand" href="#top" aria-label="maxio home">
-            <Wordmark className="wordmark" />
+            <Wordmark className="wordmark" tone="light" />
           </a>
           <nav className="header-nav" aria-label="Main">
             <a href="#apps">Apps</a>

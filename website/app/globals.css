@@ -69,7 +69,10 @@ p { margin: 0; }
 }
 .header-inner { display: flex; align-items: center; gap: 40px; min-height: 68px; }
 .header-brand { color: var(--ink); }
-.wordmark { width: 96px; height: 28px; color: currentColor; }
+.lockup { display: inline-flex; align-items: flex-end; gap: 0.24em; line-height: 1; color: currentColor; }
+.lockup-mark { width: 0.86em; height: 0.81em; flex: none; }
+.lockup-text { font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em; font-size: 1em; margin-bottom: -0.2em; }
+.wordmark { font-size: 30px; color: currentColor; }
 .header-nav { display: flex; gap: 4px; margin-right: auto; font-size: 0.94rem; }
 .header-nav a { color: var(--ink-2); text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: 500; }
 .header-nav a:hover { color: var(--ink); background: var(--paper-2); }
@@ -112,7 +115,7 @@ p { margin: 0; }
 }
 .device { border-radius: 12px; overflow: hidden; background: var(--mx-surface); border: 1px solid var(--glass-line); box-shadow: var(--shadow-lg); }
 .device-bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--glass-line); }
-.device-logo { width: 58px; height: 17px; color: var(--mx-text); }
+.device-logo { font-size: 17px; color: var(--mx-text); }
 .device-title { font-size: var(--mx-step--1); color: var(--mx-faint); }
 .device-controls { margin-left: auto; display: flex; gap: 7px; }
 .device-controls i { width: 10px; height: 10px; border-radius: 50%; background: var(--mx-line); }
@@ -127,7 +130,7 @@ p { margin: 0; }
   background: var(--mx-void); border: 1px solid var(--glass-line); border-radius: 14px; cursor: pointer;
   transition: border-color .3s, box-shadow .5s;
 }
-.power svg { width: 36px; height: 36px; filter: grayscale(1) brightness(.7); transition: filter .5s; }
+.power svg { width: 30px; height: 28px; filter: grayscale(1) brightness(.7); transition: filter .5s; }
 .power[aria-pressed="true"] { border-color: var(--mx-heat-3); box-shadow: 0 0 28px -6px var(--mx-heat-2); }
 .power[aria-pressed="true"] svg { filter: none; }
 .rig-status { display: grid; min-width: 0; }
@@ -341,7 +344,7 @@ p { margin: 0; }
 .site-footer { background: #070a10; color: var(--mx-muted); padding-block: 64px 32px; }
 .footer-grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 48px; }
 .footer-brand { display: grid; gap: 14px; align-content: start; }
-.footer-wordmark { width: 112px; height: 33px; color: var(--mx-text); }
+.footer-wordmark { font-size: 34px; color: var(--mx-text); }
 .footer-brand p { font-size: var(--mx-step--1); max-width: 40ch; }
 .footer-col { display: grid; gap: 8px; align-content: start; font-size: var(--mx-step--1); }
 .footer-col h3 { font-size: var(--mx-step--1); font-weight: 650; color: var(--mx-text); margin-bottom: 4px; }

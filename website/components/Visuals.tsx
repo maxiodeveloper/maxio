@@ -1,3 +1,4 @@
+import { Mark } from "./Wordmark";
 import { useId } from "react";
 
 /* Small illustrations for the feature cards. Server components, no state. */
@@ -98,7 +99,6 @@ export function ChartRead() {
 /** Circular rotating badge around the power mark. */
 export function SpinBadge() {
   const path = useId();
-  const grad = useId();
   return (
     <div className="spin-badge" aria-hidden="true">
       <svg viewBox="0 0 200 200" className="spin-ring">
@@ -109,17 +109,7 @@ export function SpinBadge() {
           <textPath href={`#${path}`}>max out your machine • runs on your GPU • nothing leaves your desk •</textPath>
         </text>
       </svg>
-      <svg viewBox="0 0 64 64" className="spin-core">
-        <defs>
-          <linearGradient id={grad} x1="10" y1="56" x2="54" y2="8" gradientUnits="userSpaceOnUse">
-            <HeatStops />
-          </linearGradient>
-        </defs>
-        <g fill="none" stroke={`url(#${grad})`} strokeWidth="6" strokeLinecap="round">
-          <path d="M41.75 21.07 A17 17 0 1 1 22.25 21.07" />
-          <path d="M32 11 V33" />
-        </g>
-      </svg>
+      <Mark className="spin-core" />
     </div>
   );
 }

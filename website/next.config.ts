@@ -6,6 +6,9 @@ import type { NextConfig } from "next";
 const repoRoot = path.join(__dirname, "..");
 
 const nextConfig: NextConfig = {
+  // Static export: the VPS serves out/ as plain files from nginx
+  // (/var/www/maxio/releases/<name>, symlinked as current).
+  output: "export",
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
 };

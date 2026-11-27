@@ -1,15 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="maxio">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="maxio">
   <defs>
-    <linearGradient id="mx-heat" x1="10" y1="56" x2="54" y2="8" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#8a2a8c"/>
-      <stop offset="0.35" stop-color="#e2445c"/>
-      <stop offset="0.7" stop-color="#f7801e"/>
+    <linearGradient id="mx-heat" x1="24" y1="92" x2="96" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7a2a8f"/>
+      <stop offset=".38" stop-color="#e2445c"/>
+      <stop offset=".7" stop-color="#f7801e"/>
       <stop offset="1" stop-color="#ffd25a"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#0b1018"/>
-  <g fill="none" stroke="url(#mx-heat)" stroke-width="6" stroke-linecap="round">
-    <path d="M41.75 21.07 A17 17 0 1 1 22.25 21.07"/>
-    <path d="M32 11 V33"/>
-  </g>
+  <rect width="120" height="120" rx="26" fill="#121925"/>
+  <path d="M31 92 V68 A14.5 14.5 0 0 1 60 68 V92 M60 68 V46 A14.5 14.5 0 0 1 89 46 V92" fill="none" stroke="url(#mx-heat)" stroke-width="13"/>
 </svg>

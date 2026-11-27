@@ -6,8 +6,9 @@ Shared visual identity for the website (`website/`) and the desktop app.
 | --- | --- |
 | `tokens.css` | CSS custom properties (`--mx-*`): colors, heat ramp, type, scale, radii |
 | `tokens.ts` | The same tokens for TypeScript, plus `heatAt(load)` for GPU gauges |
-| `logo/maxio-mark.svg` | App icon / favicon: the power-gauge mark on a dark tile |
-| `logo/maxio-wordmark.svg` | Wordmark; "io" is drawn as the power symbol |
+| `kit/` | **Brand kit v2 (current logo, "the rising m")**: PNGs for X, lockups, marks, brand board, SVG sources. See `kit/README.md` |
+| `logo/maxio-mark.svg` | App icon / favicon: the rising m on a dark tile (same as `website/app/icon.svg`) |
+| `logo/maxio-wordmark.svg` | Old v1 wordmark (power symbol), still used by the desktop app until it is switched |
 
 Rules of thumb:
 

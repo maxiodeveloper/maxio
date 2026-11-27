@@ -1,49 +1,51 @@
 import { useId } from "react";
 
-/** The maxio wordmark. "io" is drawn as the power symbol in the heat ramp. */
-export function Wordmark({ className }: { className?: string }) {
+/**
+ * The maxio mark: "the rising m". The two arches of a lowercase m step upward,
+ * like GPU load climbing from idle to full, coloured cold (left) to hot (right).
+ * Source of truth: brand/kit/ (see brand/kit/README.md).
+ */
+export const RISING_M_PATH = "M31 92 V68 A14.5 14.5 0 0 1 60 68 V92 M60 68 V46 A14.5 14.5 0 0 1 89 46 V92";
+
+// The heat ramp on dark backgrounds, and a deeper one for white (yellow is too pale on white).
+const RAMP_DARK = ["#7a2a8f", "#e2445c", "#f7801e", "#ffd25a"];
+const RAMP_LIGHT = ["#5e1f78", "#c7304f", "#e5680c", "#f39a1e"];
+const OFFSETS_DARK = [0, 0.38, 0.7, 1];
+const OFFSETS_LIGHT = [0, 0.4, 0.75, 1];
+
+type Tone = "dark" | "light";
+
+/** The rising-m mark on its own, cropped tight to the glyph (71 x 67). */
+export function Mark({ className, tone = "dark" }: { className?: string; tone?: Tone }) {
   const id = useId();
+  const ramp = tone === "light" ? RAMP_LIGHT : RAMP_DARK;
+  const offsets = tone === "light" ? OFFSETS_LIGHT : OFFSETS_DARK;
   return (
-    <svg className={className} viewBox="0 -4 245 70" aria-hidden="true">
+    <svg className={className} viewBox="24.5 25 71 67" aria-hidden="true">
       <defs>
-        <linearGradient id={id} x1="194" y1="60" x2="240" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#8a2a8c" />
-          <stop offset="0.35" stopColor="#e2445c" />
-          <stop offset="0.7" stopColor="#f7801e" />
-          <stop offset="1" stopColor="#ffd25a" />
+        <linearGradient id={id} x1="24" y1="92" x2="96" y2="25" gradientUnits="userSpaceOnUse">
+          {ramp.map((c, i) => (
+            <stop key={c} offset={offsets[i]} stopColor={c} />
+          ))}
         </linearGradient>
       </defs>
-      <g fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5 60 V28 A13 13 0 0 1 31 28 V60 M31 28 A13 13 0 0 1 57 28 V60" />
-        <circle cx="97" cy="37.5" r="22.5" />
-        <path d="M119.5 15 V60" />
-        <path d="M137 15 L177 60 M177 15 L137 60" />
-      </g>
-      <g fill="none" stroke={`url(#${id})`} strokeWidth="10" strokeLinecap="round">
-        <path d="M229.9 19.07 A22.5 22.5 0 1 1 204.1 19.07" />
-        <path d="M217 2 V36" />
-      </g>
+      <path d={RISING_M_PATH} fill="none" stroke={`url(#${id})`} strokeWidth="13" />
     </svg>
   );
 }
 
-/** The power-gauge mark on its own (no tile). */
-export function PowerMark({ className }: { className?: string }) {
-  const id = useId();
+/**
+ * Logo lockup: mark + "maxio" set in Archivo Bold at width 112%.
+ * Size it with font-size on the className; the text colour follows `color`.
+ */
+export function Wordmark({ className, tone = "dark" }: { className?: string; tone?: Tone }) {
   return (
-    <svg className={className} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="10" y1="56" x2="54" y2="8" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#8a2a8c" />
-          <stop offset="0.35" stopColor="#e2445c" />
-          <stop offset="0.7" stopColor="#f7801e" />
-          <stop offset="1" stopColor="#ffd25a" />
-        </linearGradient>
-      </defs>
-      <g fill="none" stroke={`url(#${id})`} strokeWidth="6" strokeLinecap="round">
-        <path d="M41.75 21.07 A17 17 0 1 1 22.25 21.07" />
-        <path d="M32 11 V33" />
-      </g>
-    </svg>
+    <span className={`lockup${className ? ` ${className}` : ""}`}>
+      <Mark className="lockup-mark" tone={tone} />
+      <span className="lockup-text">maxio</span>
+    </span>
   );
 }
+
+/** Kept for the hero's power button: the mark greys out when the rig is idle. */
+export const PowerMark = Mark;
