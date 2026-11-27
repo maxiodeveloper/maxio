@@ -12,7 +12,7 @@ LOCKUP_CSS = """
 .mx-lockup { display: inline-flex; align-items: center; gap: .34em; line-height: 1; color: var(--mx-text);
   text-decoration: none; }
 .mx-lockup svg { height: 1.06em; width: auto; display: block; }
-.mx-lockup span { font-family: var(--mx-font); font-weight: 700; font-stretch: 112%;
+.mx-lockup span { font-family: "Archivo", var(--mx-font); font-weight: 700; font-stretch: 112%;
   letter-spacing: -0.02em; text-transform: lowercase; }
 """
 

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>maxio · Home</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+.app{width:1440px;height:900px;position:relative;overflow:hidden}
+.lab{position:absolute;width:220px;margin-left:-110px;text-align:center;display:flex;flex-direction:column;gap:3px;font-size:15px;font-weight:600;text-decoration:none;color:var(--ui-text)}
+.lab small{font-size:12px;font-weight:400;color:var(--ui-muted)}
+.lab.soon{color:var(--ui-muted);font-weight:500}
+.lab.soon small{color:var(--ui-faint)}
+</style></head>
+<body>
+<div class="app">
+<canvas id="mx" aria-hidden="true" style="position:absolute;inset:0"></canvas>
+
+<header style="position:absolute;left:0;top:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 36px">
+  <div style="display:flex;align-items:center;gap:10px"><img src="mark.png" alt="" style="width:24px;height:24px"><span style="font-size:20px;font-weight:650;letter-spacing:-0.02em">maxio</span></div>
+  <div class="t-small" style="display:flex;align-items:center;gap:18px;color:var(--ui-muted)"><span style="display:flex;align-items:center;gap:8px"><span style="width:7px;height:7px;border-radius:50%;background:var(--ui-ok)"></span>Offline · 0 bytes sent</span><span class="num">v0.1.0</span></div>
+</header>
+
+<div style="position:absolute;left:36px;top:96px;width:300px">
+  <div class="t-h1">Good evening, Mark</div>
+  <div class="t-small" style="color:var(--ui-muted);line-height:1.55;margin-top:6px;font-size:14px">maxio sits at the centre of your PC. Every app is linked to it. Open one to start.</div>
+</div>
+<div style="position:absolute;right:36px;top:96px;text-align:right">
+  <div class="t-label">Your rig</div>
+  <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em;margin-top:4px">RX 6650 XT</div>
+  <div class="num" style="font-size:12px;color:var(--ui-text-2);margin-top:5px">GPU 34% · 61°C · VRAM 5.1/8 GB</div>
+</div>
+
+<a class="lab" href="private-ai.html" style="left:1060px;top:528px">Private AI<small>Ready · Qwen3 8B · 51 tok/s</small></a>
+<a class="lab" href="pc-score.html" style="left:380px;top:528px">PC Score<small>1,816 · measured today</small></a>
+<div class="lab soon" style="left:1290px;top:516px">On-chain guard<small>Release 2</small></div>
+<div class="lab soon" style="left:150px;top:516px">Earn mode<small>Later</small></div>
+<div class="lab soon" style="left:760px;top:150px;margin-left:0;text-align:left">Trading desk<small>Release 1</small></div>
+<div class="lab soon" style="left:720px;top:804px;width:300px;margin-left:-150px;flex-direction:row;justify-content:center;gap:8px;align-items:baseline">Creative studio<small>Release 2</small></div>
+
+<div class="t-small" style="position:absolute;left:36px;bottom:30px;display:flex;gap:26px;color:#a3aec0;align-items:center">
+  <span style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff4d4,#f7801e 50%,transparent 75%)"></span>Linked and glowing: ready</span>
+  <span style="display:flex;align-items:center;gap:8px"><span style="width:12px;height:12px;border-radius:50%;border:1px dashed #6f7b90"></span>Faint, not linked yet: coming soon</span>
+</div>
+<div style="position:absolute;right:36px;bottom:30px;font-size:12px;color:var(--ui-faint)">Not financial advice. maxio explains, it never tells you to buy or sell.</div>
+</div>
+<script src="core.js"></script>
+<script>
+document.fonts.ready.then(function(){
+  const mx = MaxioCore.create(document.getElementById('mx'), {width:1440, height:900, seed:7});
+  const CX=720, CY=470;
+  mx.axes(CX, CY, {y0:130, y1:830, x0:60, x1:1380});
+  mx.stream(CX+225, CY, 1018, CY); mx.stream(CX-225, CY, 422, CY);
+  mx.core(CX, CY, {scale:.85});
+  mx.form(1060, CY, 40, {state:'ready', kind:'swirl'});   // Private AI
+  mx.form(380, CY, 38, {state:'ready', kind:'burst'});    // PC Score
+  mx.form(1290, CY, 28, {state:'soon', kind:'shield'});   // On-chain guard
+  mx.form(150, CY, 26, {state:'soon', kind:'spark'});     // Earn mode
+  mx.form(CX, 166, 24, {state:'soon', kind:'grid'});      // Trading desk
+  mx.form(CX, 770, 24, {state:'soon', kind:'bloom'});     // Creative studio
+  mx.link(1112, CY, 1254, CY); mx.link(328, CY, 184, CY);
+  mx.link(CX, CY-236, CX, 198); mx.link(CX, CY+236, CX, 738);
+});
+</script>
+</body></html>

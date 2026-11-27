@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>maxio · PC Score</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+.app{width:1440px;height:900px;position:relative;overflow:hidden}
+.nav{position:absolute;top:0;height:72px;display:flex;align-items:center;font-size:13px;color:var(--ui-muted);text-decoration:none;white-space:nowrap}
+.nav.on{color:var(--ui-text);font-weight:600}
+.nav.soon{color:var(--ui-faint)}
+.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--ui-line);font-size:14px}
+.sub{position:absolute;left:560px;width:420px;display:flex;justify-content:space-between;font-size:14px}
+</style></head>
+<body>
+<div class="app">
+<canvas id="mx" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></canvas>
+
+<header style="position:relative;height:72px;border-bottom:1px solid var(--ui-line)">
+  <a href="home.html" aria-label="Home" style="position:absolute;left:20px;top:4px;width:64px;height:64px;border-radius:50%"></a>
+  <a class="nav on" href="#" style="left:134px">PC Score</a>
+  <a class="nav" href="private-ai.html" style="left:274px">Private AI</a>
+  <span class="nav soon" style="left:414px">Trading desk</span>
+  <span class="nav soon" style="left:570px">Creative studio</span>
+  <span class="nav soon" style="left:740px">On-chain guard</span>
+  <span class="nav soon" style="left:908px">Earn mode</span>
+  <div style="position:absolute;right:28px;top:0;height:72px;display:flex;align-items:center;gap:18px;font-size:12px;color:var(--ui-muted)">
+    <span class="num" style="color:var(--ui-text-2)">GPU 12% · 48°C · VRAM 0.9/8 GB</span>
+    <span style="display:flex;align-items:center;gap:7px"><span style="width:7px;height:7px;border-radius:50%;background:var(--ui-ok)"></span>Offline</span>
+  </div>
+</header>
+
+<div style="position:absolute;left:560px;top:200px">
+  <div class="t-label">PC Score · formula v1</div>
+  <div class="t-display heat-text" style="margin-top:14px">1,816</div>
+  <div style="display:flex;gap:16px;align-items:baseline;margin-top:14px;font-size:14px">
+    <span style="color:var(--ui-ok)">+14 since last run</span>
+    <span style="color:var(--ui-muted)">Measured today at 18:42</span>
+  </div>
+  <div class="num" style="font-size:12px;color:var(--ui-faint);margin-top:8px">RX 6650 XT 8 GB · i5-12400 · 32 GB RAM</div>
+</div>
+
+<div class="sub" style="top:480px"><span>GPU · AI</span><span class="num">2,017</span></div>
+<div class="sub" style="top:550px"><span>Processor</span><span class="num">1,697</span></div>
+<div class="sub" style="top:620px"><span>Memory</span><span class="num">1,336</span></div>
+<div style="position:absolute;left:560px;top:690px;font-size:12px;color:var(--ui-faint)">Each stream is drawn to the length of its part of the score.</div>
+
+<aside style="position:absolute;left:1070px;top:120px;width:334px;display:flex;flex-direction:column;gap:30px">
+  <div style="display:flex;gap:10px;justify-content:flex-end">
+    <button class="btn">Save card</button>
+    <button class="btn btn-primary">Run again</button>
+  </div>
+  <div>
+    <div class="t-label" style="margin-bottom:4px">What this rig can run</div>
+    <div class="row"><span style="color:var(--ui-text-2)">Private AI, 8B models</span><span style="color:var(--ui-ok)">Smooth</span></div>
+    <div class="row"><span style="color:var(--ui-text-2)">Chart reading</span><span style="color:var(--ui-ok)">Smooth</span></div>
+    <div class="row"><span style="color:var(--ui-text-2)">Image generation</span><span style="color:var(--ui-warn)">Usable</span></div>
+    <div class="row" style="border:0"><span style="color:var(--ui-text-2)">14B+ models</span><span style="color:var(--ui-muted)">Needs 12 GB VRAM</span></div>
+  </div>
+  <div>
+    <div class="t-label" style="margin-bottom:4px">History</div>
+    <div class="row"><span style="color:var(--ui-text-2)">Today, 18:42</span><span class="num">1,816</span></div>
+    <div class="row"><span style="color:var(--ui-text-2)">25 Nov, 21:10</span><span class="num">1,802</span></div>
+    <div class="row" style="border:0"><span style="color:var(--ui-text-2)">24 Nov, 09:03</span><span class="num">1,795</span></div>
+  </div>
+</aside>
+</div>
+<script src="core.js"></script>
+<script>
+document.fonts.ready.then(function(){
+  const mx = MaxioCore.create(document.getElementById('mx'), {width:1440, height:900, seed:23});
+  const Y = 36;
+  mx.core(52, Y, {scale:.11, fibres:650, pupil:62});
+  mx.form(122, Y, 11, {state:'ready', kind:'burst', density:110});
+  mx.form(262, Y, 8, {state:'ready', kind:'swirl', density:80});
+  mx.form(402, Y, 7, {state:'soon', kind:'grid', density:50});
+  mx.form(558, Y, 7, {state:'soon', kind:'bloom', density:50});
+  mx.form(728, Y, 7, {state:'soon', kind:'shield', density:40});
+  mx.form(896, Y, 7, {state:'soon', kind:'spark', density:50});
+  // the PC Score form, large
+  mx.form(300, 470, 170, {state:'ready', kind:'burst', density:1600});
+  // sub-scores as light streams; full length (420 px) = 2,100 points
+  const len = v => 420 * v / 2100;
+  [[508,2017],[578,1697],[648,1336]].forEach(([y,v]) => {
+    mx.ctx.fillStyle='rgba(120,135,165,.12)'; mx.ctx.fillRect(560, y, 420, 1);
+    mx.stream(560, y, 560 + len(v), y, {particles:1400, width:12});
+  });
+});
+</script>
+</body></html>

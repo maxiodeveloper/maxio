@@ -11,6 +11,7 @@ import argparse
 import os
 import sys
 import threading
+from datetime import datetime
 from html import escape
 from pathlib import Path
 
@@ -25,6 +26,8 @@ from .ai.server import installed
 from .ai.service import AiService
 from .brand import LOCKUP_CSS, lockup_html
 from .hardware import Rig, read_rig
+from .home import ai_label, greeting, name_from_memories, rig_line, score_label, short_gpu
+from .telemetry import Telemetry
 from .score import store as score_store
 from .score.bench import Measurements, run_all
 from .score.card import card_page, export_png, pictures_dir
@@ -40,6 +43,7 @@ TOKENS = HERE.parents[1] / "brand" / "tokens.css"
 
 RIG: Rig = read_rig()
 AI = AiService(vram_gb=RIG.main_gpu.vram_gb if RIG.main_gpu else 0.0)
+TELEMETRY = Telemetry()
 
 STYLE = """
 @font-face {
@@ -176,7 +180,7 @@ def header_html(active: str) -> str:
     return f"""
 <header class="mx-bar">
   <div class="left">{lockup_html()}
-    <nav class="mx-nav">{link("/", "Rig", "rig")}{link("/score", "PC Score", "score")}{link("/ai", "Private AI", "ai")}</nav></div>
+    <nav class="mx-nav">{link("/", "Home", "home")}{link("/score", "PC Score", "score")}{link("/ai", "Private AI", "ai")}{link("/rig", "Rig", "rig")}</nav></div>
   <div class="meta"><span><i class="mx-dot"></i>Runs on this PC · 0 bytes sent</span><span>v{__version__}</span></div>
 </header>"""
 
@@ -232,8 +236,17 @@ def _tokens() -> str:
     return TOKENS.read_text(encoding="utf-8") if TOKENS.exists() else ""
 
 
+FONT_OVERRIDE = """
+/* "Light core" redesign: Geist for UI text, Geist Mono for numbers (assets/ui/ui.css).
+   The maxio wordmark keeps Archivo, it is a brand asset. */
+:root { --mx-font: var(--ui-font); --mx-mono: var(--ui-mono); }
+html, body { font-family: var(--ui-font); }
+"""
+
+
 def _head() -> None:
-    ui.add_head_html(f"<style>{_tokens()}\n{LOCKUP_CSS}\n{STYLE}\n{SCORE_STYLE}</style>")
+    ui.add_head_html("<link rel='stylesheet' href='/assets/ui/ui.css'><script src='/assets/ui/core.js'></script>")
+    ui.add_head_html(f"<style>{_tokens()}\n{LOCKUP_CSS}\n{STYLE}\n{SCORE_STYLE}\n{FONT_OVERRIDE}</style>")
     # Quasar paints buttons with its "primary" colour; make that the brand accent (heat-3).
     ui.colors(primary="#f7801e", dark="#0b1018")
 
@@ -417,10 +430,100 @@ def score_page() -> None:
     ui.timer(0.3, tick)
 
 
-@ui.page("/")
+@ui.page("/rig")
 def rig_page() -> None:
     _head()
     ui.html(render(RIG), sanitize=False).classes("w-full")
+
+
+HOME_STYLE = """
+html, body { overflow: hidden; background: #05070b !important; }
+.mx-home { position: fixed; inset: 0; background: #05070b; }
+.mx-stage { position: absolute; width: 1440px; height: 900px; transform-origin: 0 0; color: var(--mx-text);
+  font-family: var(--mx-font); }
+.mx-stage canvas { position: absolute; inset: 0; width: 1440px; height: 900px; }
+.mx-stage .num { font-family: var(--mx-mono); }
+.mx-top { position: absolute; left: 0; top: 0; right: 0; height: 64px; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 36px; }
+.mx-top .meta { display: flex; align-items: center; gap: 18px; font-size: 13px; color: var(--mx-muted); }
+.mx-hello { position: absolute; left: 36px; top: 96px; width: 300px; }
+.mx-hello h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 0; line-height: 1.2; }
+.mx-hello p { font-size: 14px; color: var(--ui-muted); line-height: 1.55; margin: 6px 0 0; }
+.mx-rigbox { position: absolute; right: 36px; top: 96px; text-align: right; text-decoration: none; color: inherit; }
+.mx-rigbox .k { font: 500 11px var(--ui-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ui-faint); }
+.mx-rigbox .v { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin-top: 4px; }
+.mx-rigbox .num { font-size: 12px; color: var(--ui-text-2); margin-top: 5px; min-height: 15px; }
+.mx-rigbox:hover .v { color: var(--mx-heat-4); }
+.mx-lab { position: absolute; width: 220px; margin-left: -110px; text-align: center; display: flex;
+  flex-direction: column; gap: 3px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--mx-text); }
+.mx-lab small { font-size: 12px; font-weight: 400; color: var(--mx-muted); }
+.mx-lab.dim { color: var(--mx-muted); font-weight: 500; cursor: default; }
+.mx-lab.dim small { color: #6f7b90; }
+.mx-lab.row { flex-direction: row; justify-content: center; gap: 8px; align-items: baseline; width: 260px; margin-left: -130px; }
+a.mx-lab:hover { color: var(--mx-heat-5); }
+a.mx-lab:hover small { color: var(--mx-heat-4); }
+.mx-hit { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; }
+.mx-hit:hover { box-shadow: 0 0 60px rgba(247,128,30,.18); }
+.mx-legend { position: absolute; left: 36px; bottom: 30px; display: flex; gap: 26px; font-size: 13px; color: #a3aec0;
+  align-items: center; }
+.mx-legend span { display: flex; align-items: center; gap: 8px; }
+.mx-legend .lit { width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle, #fff4d4, #f7801e 50%, transparent 75%); }
+.mx-legend .faint { width: 12px; height: 12px; border-radius: 50%; border: 1px dashed #6f7b90; }
+.mx-disclaimer { position: absolute; right: 36px; bottom: 30px; font-size: 12px; color: #6f7b90; }
+"""
+
+
+@ui.page("/")
+def home_page() -> None:
+    """The core: maxio at the centre of the PC, every app on its X and Y axes."""
+    _head()
+    TELEMETRY.start()
+    ui.add_head_html(f"<style>{HOME_STYLE}</style><script src='/assets/home.js'></script>")
+    now = datetime.now().astimezone()
+    model = pick_model(AI.vram_gb)
+    ai_ready = installed(AI.vram_gb)
+    latest = score_store.latest()
+    tps = (latest or {}).get("measurements", {}).get("ai_tg", 0.0) if ai_ready else 0.0
+    name = name_from_memories([m.text for m in AI.store.memories()]) if ai_ready else None
+    gpu = RIG.main_gpu
+    vram = gpu.vram_gb if gpu else 0.0
+
+    with ui.element("div").classes("mx-home"):
+        with ui.element("div").classes("mx-stage"):
+            ui.html("<canvas id='mx-core' aria-hidden='true'></canvas>", sanitize=False)
+            ui.html(f"""
+<div class="mx-top">{lockup_html("mx-rise-home", "21px")}
+  <div class="meta"><span><i class="mx-dot"></i>Offline · 0 bytes sent</span><span>v{__version__}</span></div></div>
+<div class="mx-hello"><h1>{escape(greeting(now, name))}</h1>
+  <p>maxio sits at the centre of your PC. Every app is linked to it. Open one to start.</p></div>
+<div class="mx-lab dim" style="left:1290px;top:516px">On-chain guard<small>Release 2</small></div>
+<div class="mx-lab dim" style="left:150px;top:516px">Earn mode<small>Later</small></div>
+<div class="mx-lab dim" style="left:760px;top:150px;margin-left:0;text-align:left">Trading desk<small>Release 1</small></div>
+<div class="mx-lab dim row" style="left:720px;top:804px">Creative studio<small>Release 2</small></div>
+<a class="mx-hit" href="/score" style="left:380px;top:470px" aria-label="Open PC Score"></a>
+<a class="mx-hit" href="/ai" style="left:1060px;top:470px" aria-label="Open Private AI"></a>
+<div class="mx-legend"><span><i class="lit"></i>Linked and glowing: ready</span>
+  <span><i class="faint"></i>Faint, not linked yet: coming soon</span></div>
+<div class="mx-disclaimer">Not financial advice. maxio explains, it never tells you to buy or sell.</div>
+""", sanitize=False)
+            ui.html(f"""<a class="mx-lab" href="/score" style="left:380px;top:528px">PC Score
+  <small>{escape(score_label(latest, now))}</small></a>""", sanitize=False)
+            ui.html(f"""<a class="mx-lab" href="/ai" style="left:1060px;top:528px">Private AI
+  <small>{escape(ai_label(ai_ready, model.label, tps, model.file.size / 1e9))}</small></a>""", sanitize=False)
+            rigbox = ui.html("", sanitize=False)
+
+    gpu_name = escape(short_gpu(gpu.name)) if gpu else "No graphics card"
+
+    def refresh_rig() -> None:
+        line = escape(rig_line(TELEMETRY.latest(), vram))
+        rigbox.set_content(f"<a class='mx-rigbox' href='/rig' title='Rig details'><div class='k'>Your rig</div>"
+                           f"<div class='v'>{gpu_name}</div><div class='num'>{line}</div></a>")
+
+    refresh_rig()
+    ui.timer(1.0, refresh_rig)
+    # Both apps on the X axis are released, so both glow and are linked to the core.
+    ui.timer(0.05, lambda: ui.run_javascript("maxioHome.start({score: true, ai: true});"), once=True)
 
 
 def status_html(s, model_label: str, model_gb: float) -> str:
@@ -673,7 +776,7 @@ def run(argv: list[str] | None = None) -> None:
         dark=True,
         native=not args.browser,
         show=not args.browser,
-        window_size=(1180, 760),
+        window_size=(1280, 800),
         port=args.port,
         reload=False,
         show_welcome_message=False,

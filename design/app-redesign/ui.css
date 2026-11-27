@@ -1,0 +1,66 @@
+/*
+ * maxio app UI, "light core" design. Shared by the mockups in this folder.
+ * Fonts are bundled locally (the app runs offline): fonts/geist-latin.woff2, fonts/geist-mono-latin.woff2.
+ * Both are variable fonts (weight 100..900), SIL Open Font License 1.1 (fonts/OFL.txt).
+ */
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: block;
+  src: url("fonts/geist-latin.woff2") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 100 900; font-display: block;
+  src: url("fonts/geist-mono-latin.woff2") format("woff2"); }
+
+:root {
+  /* Space */
+  --ui-void: #05070b;        /* app background, also the core's pupil */
+  --ui-panel: #0a0e15;       /* side panels */
+  --ui-raise: #111723;       /* inputs, user chat bubble, hover */
+  --ui-line: #1a2232;        /* hairlines */
+  --ui-line-2: #263046;      /* input borders */
+  --ui-axis: rgba(120,135,165,.16);
+
+  /* Text */
+  --ui-text: #e6ebf2;
+  --ui-text-2: #c4ccd8;
+  --ui-muted: #8b97aa;
+  --ui-faint: #6f7b90;
+
+  /* Heat ramp (from brand tokens), used only by light: core, forms, score, primary button */
+  --ui-heat-0: #241a4d; --ui-heat-1: #8a2a8c; --ui-heat-2: #e2445c;
+  --ui-heat-3: #f7801e; --ui-heat-4: #ffd25a; --ui-heat-5: #fff4d4;
+  --ui-accent: #f7801e;
+  --ui-ok: #3ddc97;          /* "offline", "smooth" */
+  --ui-warn: #ffd25a;
+
+  /* Type */
+  --ui-font: "Geist", "Segoe UI", system-ui, sans-serif;
+  --ui-mono: "Geist Mono", ui-monospace, Consolas, monospace;
+}
+
+html, body { margin: 0; background: var(--ui-void); color: var(--ui-text); font-family: var(--ui-font);
+  -webkit-font-smoothing: antialiased; }
+.num { font-family: var(--ui-mono); font-variant-numeric: tabular-nums; }
+
+/* Type scale */
+.t-display { font-size: 112px; font-weight: 250; letter-spacing: -0.045em; line-height: .95; }
+.t-h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.t-h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.t-body { font-size: 15px; line-height: 1.65; }
+.t-small { font-size: 13px; }
+.t-label { font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-faint); font-family: var(--ui-mono); }
+
+.heat-text { background: linear-gradient(90deg, #e2445c, #f7801e 45%, #ffd25a 80%, #fff4d4);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Controls */
+.btn { height: 38px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--ui-line-2); background: transparent;
+  color: var(--ui-text); font: 500 14px var(--ui-font); cursor: pointer; }
+.btn-primary { border: 0; color: #1a0d03; font-weight: 600;
+  background: radial-gradient(circle at 30% 30%, #ffd25a, #f7801e 55%, #e2445c); }
+.input { height: 44px; border-radius: 12px; border: 1px solid var(--ui-line-2); background: var(--ui-raise);
+  color: var(--ui-text); font: 15px var(--ui-font); padding: 0 14px; }
+
+/* Header used when a feature is open: the X axis becomes the navigation */
+.axisnav { position: relative; height: 72px; display: flex; align-items: center; border-bottom: 1px solid var(--ui-line); }
+.axisnav a { position: relative; display: flex; align-items: center; gap: 8px; height: 72px; padding: 0 16px;
+  font-size: 13px; color: var(--ui-muted); text-decoration: none; }
+.axisnav a.on { color: var(--ui-text); font-weight: 600; }
+.axisnav a.soon { color: var(--ui-faint); }
