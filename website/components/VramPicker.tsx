@@ -35,8 +35,8 @@ export function VramPicker() {
   }
 
   return (
-    <div className="inner split">
-      <div>
+    <div className="rig-check glass">
+      <div className="rig-check-copy">
         <h2>Will my rig run it?</h2>
         <p>Pick your graphics card&apos;s memory. maxio supports AMD and NVIDIA cards, so a Radeon works as well as a GeForce.</p>
         <div className="vram-picker" role="radiogroup" aria-label="Graphics card memory">
@@ -58,7 +58,7 @@ export function VramPicker() {
           ))}
         </div>
       </div>
-      <div className="fit" aria-live="polite">
+      <div className="fit" aria-live="polite" style={{ ["--fit" as string]: tier.fit }}>
         <div className="fit-head">
           <span className="fit-label">{tier.label}</span>
           <span className="fit-level" style={{ color: heatAt(0.35 + tier.fit * 0.55) }}>

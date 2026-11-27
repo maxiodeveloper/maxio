@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { heatAt } from "../../brand/tokens";
 import { PowerMark } from "./Wordmark";
+import { SpinBadge } from "./Visuals";
 
 type Load = { gpu: number; vram: number };
 type Line = [cls: "" | "dim" | "up" | "down", text: string];
@@ -123,6 +124,8 @@ export function Hero() {
     (next: boolean) => {
       onRef.current = next;
       setOn(next);
+      // Lets the page background heat up with the rig.
+      window.dispatchEvent(new CustomEvent("maxio:power", { detail: next }));
       animateTo(next ? ON : IDLE, next ? 1400 : 800);
       if (next) typeBrief();
       else {
@@ -152,12 +155,15 @@ export function Hero() {
 
   return (
     <section className="hero" id="top" data-power={on ? "on" : "off"}>
-      <div className="inner hero-grid">
+      <div className="inner hero-stage">
+        <SpinBadge />
+        <h1 className="hook">
+          <span className="hook-a">You bought a supercomputer.</span>
+          <span className="hook-b">You use it to draw candles.</span>
+        </h1>
+
+        <div className="hero-lower">
         <div className="hero-copy">
-          <h1 className="hook">
-            <span className="hook-a">You bought a supercomputer.</span>
-            <span className="hook-b">You use it to draw candles.</span>
-          </h1>
           <p className="lede">
             maxio turns your trading rig into a private AI analyst. It summarizes crypto news, reads market sentiment and
             reads your chart screenshots, all on your own GPU. Nothing leaves your desk.
@@ -168,7 +174,11 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="rig" aria-label="Demo of maxio running on a trading PC">
+        <div className="rig-wrap">
+        <span className="chip chip-a">0 bytes uploaded</span>
+        <span className="chip chip-b">Works offline</span>
+        <span className="chip chip-c">AMD + NVIDIA</span>
+        <div className="rig glass" aria-label="Demo of maxio running on a trading PC">
           <div className="rig-head">
             <button
               className="power"
@@ -220,6 +230,8 @@ export function Hero() {
               )}
             </pre>
           </div>
+        </div>
+        </div>
         </div>
       </div>
     </section>
