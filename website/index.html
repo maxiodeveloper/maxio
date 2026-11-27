@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>maxio · Max out your machine</title>
+    <meta name="description" content="maxio turns your trading rig into a private AI analyst. News digests, sentiment and chart reads, all on your own GPU." />
+    <meta name="theme-color" content="#0b1018" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="mx-heat-w" x1="194" y1="60" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#8a2a8c" /><stop offset="0.35" stop-color="#e2445c" /><stop offset="0.7" stop-color="#f7801e" /><stop offset="1" stop-color="#ffd25a" />
+        </linearGradient>
+        <linearGradient id="mx-heat-m" x1="10" y1="56" x2="54" y2="8" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#8a2a8c" /><stop offset="0.35" stop-color="#e2445c" /><stop offset="0.7" stop-color="#f7801e" /><stop offset="1" stop-color="#ffd25a" />
+        </linearGradient>
+        <symbol id="wordmark" viewBox="0 -4 245 70">
+          <g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 60 V28 A13 13 0 0 1 31 28 V60 M31 28 A13 13 0 0 1 57 28 V60" />
+            <circle cx="97" cy="37.5" r="22.5" />
+            <path d="M119.5 15 V60" />
+            <path d="M137 15 L177 60 M177 15 L137 60" />
+          </g>
+          <g fill="none" stroke="url(#mx-heat-w)" stroke-width="10" stroke-linecap="round">
+            <path d="M229.9 19.07 A22.5 22.5 0 1 1 204.1 19.07" />
+            <path d="M217 2 V36" />
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="inner">
+        <a class="brand" href="#top" aria-label="maxio home"><svg class="wordmark" aria-hidden="true"><use href="#wordmark" /></svg></a>
+        <nav aria-label="Main">
+          <a href="#what">What it does</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#hardware">Your rig</a>
+          <a href="#roadmap">Roadmap</a>
+        </nav>
+        <a class="btn btn-small" href="#waitlist">Get early access</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top" data-power="off">
+        <div class="inner hero-grid">
+          <div class="hero-copy">
+            <h1 class="hook">
+              <span class="hook-a">You bought a supercomputer.</span>
+              <span class="hook-b">You use it to draw candles.</span>
+            </h1>
+            <p class="lede">maxio turns your trading rig into a private AI analyst. It summarizes crypto news, reads market sentiment and reads your chart screenshots, all on your own GPU. Nothing leaves your desk.</p>
+            <div class="actions">
+              <a class="btn" href="#waitlist">Join the waitlist</a>
+              <a class="btn btn-ghost" href="#what">See what it does</a>
+            </div>
+          </div>
+
+          <div class="rig" aria-label="Demo of maxio running on a trading PC">
+            <div class="rig-head">
+              <button class="power" id="power" type="button" aria-pressed="false" aria-label="Turn maxio on">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <g fill="none" stroke="url(#mx-heat-m)" stroke-width="6" stroke-linecap="round">
+                    <path d="M41.75 21.07 A17 17 0 1 1 22.25 21.07" />
+                    <path d="M32 11 V33" />
+                  </g>
+                </svg>
+              </button>
+              <div class="rig-status">
+                <span class="rig-title" id="rig-title">Rig idle</span>
+                <span class="rig-sub">Example rig · Radeon RX 6650 XT · 8 GB</span>
+              </div>
+            </div>
+
+            <dl class="meters">
+              <div class="meter">
+                <dt>GPU load</dt>
+                <dd><span id="gpu-val">4</span>%</dd>
+                <div class="bar"><i id="gpu-bar"></i></div>
+              </div>
+              <div class="meter">
+                <dt>VRAM</dt>
+                <dd><span id="vram-val">0.6</span> / 8.0 GB</dd>
+                <div class="bar"><i id="vram-bar"></i></div>
+              </div>
+            </dl>
+
+            <div class="console" aria-live="polite">
+              <div class="console-head"><span>Morning brief</span><span>Example output</span></div>
+              <pre id="console-out">Press the power button to wake your rig.</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="what">
+        <div class="inner">
+          <h2>An analyst that lives on your desk</h2>
+          <p class="section-lede">Three jobs a trader does every morning, done by a model running on your own graphics card.</p>
+          <div class="jobs">
+            <article class="job">
+              <h3>News digest</h3>
+              <p>maxio reads the crypto headlines you follow and boils them down to the few that can move your coins, with a line on why each one matters.</p>
+              <div class="sample"><b>Example</b>3 stories that matter for SOL today, 41 skipped as noise.</div>
+            </article>
+            <article class="job">
+              <h3>Sentiment read</h3>
+              <p>It scores the mood across news and social posts per coin, so you see when the crowd shifts before you scroll through it yourself.</p>
+              <div class="sample"><b>Example</b>BTC sentiment 62/100, up from 48 yesterday.</div>
+            </article>
+            <article class="job">
+              <h3>Chart read</h3>
+              <p>Drop in a chart screenshot and get a plain-language read of structure, key levels and what would change the picture.</p>
+              <div class="sample"><b>Example</b>4h: holding above the range high. Invalidated below it.</div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-alt" id="privacy">
+        <div class="inner split">
+          <div>
+            <h2>Your edge shouldn't be uploaded</h2>
+            <p>When you ask a cloud chatbot about a trade, you type your position, your levels and your plan into someone else's server. maxio runs the model on your machine. It works with the network cable unplugged.</p>
+          </div>
+          <div class="table-wrap">
+            <table class="compare">
+              <thead>
+                <tr><th scope="col"></th><th scope="col">Cloud chatbot</th><th scope="col">maxio</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Where the AI runs</th><td>Their servers</td><td>Your GPU</td></tr>
+                <tr><th scope="row">Who sees your prompts</th><td>The provider</td><td>Only you</td></tr>
+                <tr><th scope="row">Works offline</th><td>No</td><td>Yes</td></tr>
+                <tr><th scope="row">Cost per question</th><td>Subscription or credits</td><td>Your electricity</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="hardware">
+        <div class="inner split">
+          <div>
+            <h2>Will my rig run it?</h2>
+            <p>Pick your graphics card's memory. maxio supports AMD and NVIDIA cards, so a Radeon works as well as a GeForce.</p>
+            <div class="vram-picker" role="radiogroup" aria-label="Graphics card memory" id="vram-picker"></div>
+          </div>
+          <div class="fit" aria-live="polite">
+            <div class="fit-head"><span id="fit-label">8 GB</span><span id="fit-level">Everything in v1</span></div>
+            <div class="bar bar-tall"><i id="fit-bar"></i></div>
+            <p id="fit-text"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-alt" id="roadmap">
+        <div class="inner">
+          <h2>Where maxio is going</h2>
+          <ol class="roadmap">
+            <li class="is-now">
+              <span class="when">Now</span>
+              <h3>Private AI desk</h3>
+              <p>News digest, sentiment and chart reads on your own GPU. In development.</p>
+            </li>
+            <li>
+              <span class="when">Next</span>
+              <h3>Earn while you sleep</h3>
+              <p>When your GPU sits idle, rent it to the maxio network and earn tokens.</p>
+            </li>
+            <li>
+              <span class="when">Later</span>
+              <h3>Spend what you earn</h3>
+              <p>Use tokens for premium tools, or borrow extra GPU power from other rigs when you need it.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="band cta" id="waitlist">
+        <div class="inner cta-inner">
+          <h2>Wake your rig up</h2>
+          <p>Get early access when the first version of maxio is ready for Windows.</p>
+          <form class="waitlist" id="waitlist-form" novalidate>
+            <label for="email" class="sr-only">Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <button class="btn" type="submit">Join the waitlist</button>
+          </form>
+          <p class="form-note" id="form-note" role="status"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="inner">
+        <svg class="wordmark wordmark-small" aria-hidden="true"><use href="#wordmark" /></svg>
+        <p>maxio helps you analyze the market. It does not give financial advice, and nothing it says is a signal to buy or sell.</p>
+        <p class="fine">© 2026 maxio</p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

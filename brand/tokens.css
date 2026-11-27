@@ -1,0 +1,57 @@
+/*
+ * maxio brand tokens (CSS). Shared by the website and the desktop app.
+ * Concept: "thermal". An idle rig is cold; maxio heats it up.
+ * The ironbow ramp (thermal-camera palette) is the signature, used sparingly:
+ * logo, gauges, the one hero moment. Everything else stays cold and quiet.
+ * Fonts are loaded by each consumer (Archivo with the wdth axis 62..125).
+ * Keep in sync with tokens.ts.
+ */
+:root {
+  /* Cold base (steel slate, blue-biased) */
+  --mx-void: #0b1018;
+  --mx-surface: #121925;
+  --mx-surface-2: #182131;
+  --mx-line: #243044;
+  --mx-text: #e6ebf2;
+  --mx-muted: #8b97aa;
+  --mx-faint: #566278;
+
+  /* Heat ramp (ironbow): cold -> white-hot */
+  --mx-heat-0: #241a4d;
+  --mx-heat-1: #8a2a8c;
+  --mx-heat-2: #e2445c;
+  --mx-heat-3: #f7801e;
+  --mx-heat-4: #ffd25a;
+  --mx-heat-5: #fff4d4;
+  --mx-accent: var(--mx-heat-3);
+  --mx-heat-gradient: linear-gradient(90deg, #241a4d 0%, #8a2a8c 22%, #e2445c 45%, #f7801e 68%, #ffd25a 88%, #fff4d4 100%);
+
+  /* Market semantics (never used as brand accent) */
+  --mx-up: #3ddc97;
+  --mx-down: #ff5c7a;
+  --mx-warn: #ffd25a;
+
+  /* Type: one family, the width axis carries the brand.
+     Condensed = idle, expanded = maxed out. */
+  --mx-font: "Archivo", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mx-width-idle: 68%;
+  --mx-width-body: 100%;
+  --mx-width-max: 125%;
+
+  /* Scale (perfect fourth, 1.333) */
+  --mx-step--1: 0.8125rem;
+  --mx-step-0: 1rem;
+  --mx-step-1: 1.333rem;
+  --mx-step-2: 1.777rem;
+  --mx-step-3: 2.369rem;
+  --mx-step-4: 3.157rem;
+  --mx-step-5: 4.209rem;
+
+  /* Shape: tight radii on controls, none on panels */
+  --mx-radius-s: 4px;
+  --mx-radius-m: 8px;
+  --mx-radius-pill: 999px;
+
+  --mx-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: dark;
+}
