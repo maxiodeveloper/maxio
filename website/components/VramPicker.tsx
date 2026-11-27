@@ -13,13 +13,14 @@ interface Tier {
 }
 
 const TIERS: Tier[] = [
-  { gb: 6, label: "6 GB", level: "Basics", fit: 0.35, text: "Small 3 to 4B models. News digests and sentiment run well. Chart reading works with a compact vision model, a bit slower." },
+  { gb: 6, label: "6 GB", level: "Basics", fit: 0.35, text: "Small 3 to 4B models. News and sentiment run well; chart reading is a bit slower." },
   { gb: 8, label: "8 GB", level: "Everything in v1", fit: 0.55, text: "7 to 8B models, compressed to 4-bit. News, sentiment and chart reads all run on the card." },
-  { gb: 12, label: "12 GB", level: "Roomier", fit: 0.7, text: "Same models with a longer memory, so maxio can digest a full day of headlines in one pass." },
+  { gb: 12, label: "12 GB", level: "Roomier", fit: 0.7, text: "Same models with a longer memory, so a full day of headlines fits in one pass." },
   { gb: 16, label: "16 GB", level: "Sharper", fit: 0.85, text: "12 to 14B models. Noticeably sharper chart reads and better reasoning about news." },
   { gb: 24, label: "24 GB+", level: "Maxed out", fit: 1, text: "Larger models and long context, with room to run several jobs at once." },
 ];
 
+/** "Will my rig run it?" picker, compact enough to sit in a card. */
 export function VramPicker() {
   const [index, setIndex] = useState(1);
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
@@ -35,33 +36,29 @@ export function VramPicker() {
   }
 
   return (
-    <div className="rig-check glass">
-      <div className="rig-check-copy">
-        <h2>Will my rig run it?</h2>
-        <p>Pick your graphics card&apos;s memory. maxio supports AMD and NVIDIA cards, so a Radeon works as well as a GeForce.</p>
-        <div className="vram-picker" role="radiogroup" aria-label="Graphics card memory">
-          {TIERS.map((t, i) => (
-            <button
-              key={t.gb}
-              ref={(el) => {
-                buttons.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={i === index}
-              tabIndex={i === index ? 0 : -1}
-              onClick={() => setIndex(i)}
-              onKeyDown={(e) => onKey(e, i)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+    <div className="vram">
+      <div className="vram-picker" role="radiogroup" aria-label="Graphics card memory">
+        {TIERS.map((t, i) => (
+          <button
+            key={t.gb}
+            ref={(el) => {
+              buttons.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={i === index}
+            tabIndex={i === index ? 0 : -1}
+            onClick={() => setIndex(i)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
-      <div className="fit" aria-live="polite" style={{ ["--fit" as string]: tier.fit }}>
+      <div className="fit" aria-live="polite">
         <div className="fit-head">
           <span className="fit-label">{tier.label}</span>
-          <span className="fit-level" style={{ color: heatAt(0.35 + tier.fit * 0.55) }}>
+          <span className="fit-level" style={{ color: heatAt(0.3 + tier.fit * 0.45) }}>
             {tier.level}
           </span>
         </div>

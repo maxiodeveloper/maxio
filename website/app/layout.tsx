@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
+import "lenis/dist/lenis.css";
 import "../../brand/tokens.css";
 import "./globals.css";
 

@@ -53,7 +53,8 @@ const BLOBS: Blob[] = [
   { cx: 0.6, cy: 0.5, ax: 0.22, ay: 0.25, fx: 0.05, fy: 0.04, ph: 2.4, r: 0.1 },
 ];
 
-export function HeatField() {
+/** `contained` sizes the field to its positioned parent instead of the whole window. */
+export function HeatField({ contained = false }: { contained?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -184,7 +185,7 @@ export function HeatField() {
   }, []);
 
   return (
-    <div className="heat-bg" aria-hidden="true">
+    <div className={contained ? "heat-bg is-contained" : "heat-bg"} aria-hidden="true">
       <canvas ref={ref} className="heat-field" />
       <div className="heat-grain" />
     </div>
