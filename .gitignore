@@ -9,3 +9,9 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 out/
+
+# Kept only on the owner's PC, not in the repo (requested 2026-11-28)
+/video/
+/docs/
+/brand/kit/
+/brand/video/
