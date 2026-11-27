@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { heatAt } from "../../brand/tokens";
 import { CircuitTraces } from "./Ornaments";
+import { X_URL, XLogo } from "./SiteFooter";
 import { PowerMark, Wordmark } from "./Wordmark";
 
 type Load = { gpu: number; vram: number };
@@ -165,8 +166,8 @@ export function Hero() {
             tools, all running on your own graphics card. And when you step away, your rig earns for you.
           </p>
           <div className="hero-actions">
-            <a className="btn btn-primary" href="#waitlist">
-              Join the waitlist
+            <a className="btn btn-primary" href={X_URL} target="_blank" rel="noopener noreferrer">
+              <XLogo /> Follow on X
             </a>
             <a className="btn btn-outline" href="#how">
               See how it works

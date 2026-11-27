@@ -1,7 +1,7 @@
 import { Desk } from "../components/Desk";
 import { Hero } from "../components/Hero";
 import { ChipIcon, CircuitTraces, FinDivider, Glyphs } from "../components/Ornaments";
-import { SiteFooter } from "../components/SiteFooter";
+import { SiteFooter, X_URL, XLogo } from "../components/SiteFooter";
 import { VramPicker } from "../components/VramPicker";
 import { Wordmark } from "../components/Wordmark";
 
@@ -130,7 +130,7 @@ const FAQ: Array<[string, string]> = [
     "What will it cost?",
     "The core apps are free. Premium models and heavy jobs will use maxio tokens, which you will be able to earn by renting out your idle GPU.",
   ],
-  ["When can I try it?", "We are building the Windows version now. Join the waitlist and we will email you when early access opens."],
+  ["When can I try it?", "We are building the Windows version now. Follow @maxioservices on X for build updates and early-access invites."],
 ];
 
 export default function Home() {
@@ -152,8 +152,8 @@ export default function Home() {
             <a href="#privacy">Privacy</a>
             <a href="#faq">FAQ</a>
           </nav>
-          <a className="btn btn-primary btn-small" href="#waitlist">
-            Get early access
+          <a className="btn btn-primary btn-small" href={X_URL} target="_blank" rel="noopener noreferrer">
+            <XLogo /> Follow on X
           </a>
         </div>
       </header>

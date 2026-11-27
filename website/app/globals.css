@@ -325,6 +325,7 @@ p { margin: 0; }
 .cta h2 { font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
 .cta-inner p { color: var(--mx-muted); margin-top: 8px; }
 .cta-inner > div { display: grid; }
+.btn-large { min-height: 54px; padding: 0 28px; font-size: 1.05rem; }
 .waitlist { display: flex; flex-wrap: wrap; gap: 10px; width: min(500px, 100%); }
 .waitlist input {
   flex: 1 1 240px; min-height: 48px; padding: 0 16px; border-radius: 8px;
@@ -338,7 +339,7 @@ p { margin: 0; }
 .form-note.is-error { color: var(--mx-down); }
 
 .site-footer { background: #070a10; color: var(--mx-muted); padding-block: 64px 32px; }
-.footer-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 48px; }
 .footer-brand { display: grid; gap: 14px; align-content: start; }
 .footer-wordmark { width: 112px; height: 33px; color: var(--mx-text); }
 .footer-brand p { font-size: var(--mx-step--1); max-width: 40ch; }

@@ -1,6 +1,18 @@
 import { FinDivider } from "./Ornaments";
-import { WaitlistForm } from "./WaitlistForm";
 import { Wordmark } from "./Wordmark";
+
+export const X_URL = "https://x.com/maxioservices";
+
+export function XLogo() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+      />
+    </svg>
+  );
+}
 
 const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   {
@@ -21,19 +33,25 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
       ["FAQ", "#faq"],
     ],
   },
+  {
+    title: "Follow",
+    links: [["X (Twitter)", "https://x.com/maxioservices"]],
+  },
 ];
 
 export function SiteFooter() {
   return (
     <>
-      <section className="cta" id="waitlist">
+      <section className="cta" id="follow">
         <FinDivider className="cta-fins" />
         <div className="container cta-inner">
           <div>
             <h2>Put your rig to work.</h2>
-            <p>Get early access when the first version of maxio is ready for Windows.</p>
+            <p>Follow @maxioservices on X for build updates and the first early-access invites for Windows.</p>
           </div>
-          <WaitlistForm />
+          <a className="btn btn-primary btn-large" href={X_URL} target="_blank" rel="noopener noreferrer">
+            <XLogo /> Follow @maxioservices
+          </a>
         </div>
       </section>
 
@@ -47,7 +65,11 @@ export function SiteFooter() {
             <nav key={col.title} className="footer-col" aria-label={col.title}>
               <h3>{col.title}</h3>
               {col.links.map(([label, href]) => (
-                <a key={href} href={href}>
+                <a
+                  key={href}
+                  href={href}
+                  {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                >
                   {label}
                 </a>
               ))}
