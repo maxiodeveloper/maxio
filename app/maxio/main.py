@@ -2,22 +2,35 @@
 
 M1 "Hello rig": a branded window that shows the rig.
 M2 "AI lokal hidup": a Private AI page running llama.cpp (Vulkan) on the GPU.
+M3 "PC Score": a 60-second benchmark, the apps this rig can run, a shareable card.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
+import sys
+import threading
 from html import escape
 from pathlib import Path
 
+from fastapi.responses import HTMLResponse
 from nicegui import app, ui
+from nicegui import run as ng_run  # this module has its own run()
 
 from . import __version__
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .ai.service import AiService
+from .brand import LOCKUP_CSS, lockup_html
 from .hardware import Rig, read_rig
+from .score import store as score_store
+from .score.bench import Measurements, run_all
+from .score.card import card_page, export_png, pictures_dir
+from .score.scoring import apps_for, score
 from .tiers import tier_for
+
+PORT = {"value": 8765}  # set in run(); the card export calls back into this app
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
@@ -38,7 +51,7 @@ html, body { background: var(--mx-void); color: var(--mx-text); font-family: var
 .mx-bar { display: flex; align-items: center; justify-content: space-between;
   padding: 0 32px; height: 60px; border-bottom: 1px solid var(--mx-line); width: 100%; }
 .mx-bar .left { display: flex; align-items: center; gap: 36px; height: 100%; }
-.mx-bar img { height: 22px; display: block; }
+.mx-bar .mx-lockup { font-size: 22px; }
 .mx-nav { display: flex; gap: 26px; height: 100%; }
 .mx-nav a { color: var(--mx-muted); text-decoration: none; font-size: var(--mx-step--1); font-weight: 600;
   letter-spacing: .12em; text-transform: uppercase; font-stretch: var(--mx-width-max);
@@ -138,8 +151,8 @@ def header_html(active: str) -> str:
 
     return f"""
 <header class="mx-bar">
-  <div class="left"><img src="/assets/maxio-wordmark.svg" alt="maxio">
-    <nav class="mx-nav">{link("/", "Rig", "rig")}{link("/ai", "Private AI", "ai")}</nav></div>
+  <div class="left">{lockup_html()}
+    <nav class="mx-nav">{link("/", "Rig", "rig")}{link("/score", "PC Score", "score")}{link("/ai", "Private AI", "ai")}</nav></div>
   <div class="meta"><span><i class="mx-dot"></i>Runs on this PC · 0 bytes sent</span><span>v{__version__}</span></div>
 </header>"""
 
@@ -186,16 +199,198 @@ def render(rig: Rig) -> str:
       {others_html}
     </aside>
   </main>
-  <footer class="mx-foot"><b>Max out your machine.</b><span>Private AI is ready to try in the next tab.</span></footer>
+  <footer class="mx-foot"><b>Max out your machine.</b><span>Next: measure it in the PC Score tab.</span></footer>
 </div>
 """
 
 
+def _tokens() -> str:
+    return TOKENS.read_text(encoding="utf-8") if TOKENS.exists() else ""
+
+
 def _head() -> None:
-    tokens = TOKENS.read_text(encoding="utf-8") if TOKENS.exists() else ""
-    ui.add_head_html(f"<style>{tokens}\n{STYLE}</style>")
+    ui.add_head_html(f"<style>{_tokens()}\n{LOCKUP_CSS}\n{STYLE}\n{SCORE_STYLE}</style>")
     # Quasar paints buttons with its "primary" colour; make that the brand accent (heat-3).
     ui.colors(primary="#f7801e", dark="#0b1018")
+
+
+SCORE_STYLE = """
+.mx-score { flex: 1; display: grid; grid-template-columns: 1fr 340px; width: 100%; }
+.mx-score-main { padding: 28px 32px; display: flex; flex-direction: column; gap: 22px;
+  border-right: 1px solid var(--mx-line); }
+.mx-frame { width: 744px; height: 418.5px; overflow: hidden; border: 1px solid var(--mx-line);
+  border-radius: var(--mx-radius-m); }
+.mx-frame iframe { width: 1200px; height: 675px; border: 0; transform: scale(.62); transform-origin: 0 0; }
+.mx-intro h1 { font-size: var(--mx-step-3); font-weight: 800; font-stretch: var(--mx-width-max); margin: 0 0 8px; }
+.mx-intro p { color: var(--mx-muted); margin: 0; max-width: 620px; line-height: 1.55; }
+.mx-run { display: flex; flex-direction: column; gap: 10px; max-width: 744px; }
+.mx-run .phase { color: var(--mx-muted); font-size: var(--mx-step--1); letter-spacing: .12em;
+  text-transform: uppercase; font-stretch: var(--mx-width-max); font-weight: 600; }
+.mx-apps { display: flex; flex-direction: column; }
+.mx-app { display: grid; grid-template-columns: 10px 1fr; column-gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid var(--mx-line); }
+.mx-app:last-child { border-bottom: 0; }
+.mx-app i { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--mx-faint); }
+.mx-app i.ready { background: var(--mx-up); }
+.mx-app i.qualifies { background: var(--mx-accent); }
+.mx-app i.limited { background: var(--mx-warn); }
+.mx-app b { font-weight: 700; }
+.mx-app span { grid-column: 2; color: var(--mx-muted); font-size: var(--mx-step--1); line-height: 1.45; }
+.mx-runs { color: var(--mx-muted); font-size: var(--mx-step--1); line-height: 1.7; }
+.mx-runs b { color: var(--mx-text); font-variant-numeric: tabular-nums; }
+.mx-note { color: var(--mx-warn); font-size: var(--mx-step--1); line-height: 1.5; }
+.mx-saved { color: var(--mx-muted); font-size: var(--mx-step--1); word-break: break-all; }
+"""
+
+APP_STATUS = {"ready": "Ready", "qualifies": "Your rig qualifies", "limited": "Limited", "setup": "Needs setup"}
+
+
+def apps_html(apps) -> str:
+    return "<div class='mx-apps'>" + "".join(
+        f"<div class='mx-app'><i class='{a.status}'></i><b>{escape(a.name)} · "
+        f"<span style='display:inline;color:inherit;font-size:inherit'>{APP_STATUS[a.status]}</span></b>"
+        f"<span>{escape(a.note)}</span></div>"
+        for a in apps) + "</div>"
+
+
+def runs_html(runs: list[dict]) -> str:
+    """Last few runs and how far apart they are (the M3 bar: under 5%)."""
+    full = [r for r in runs if not r.get("partial")] or runs
+    recent = full[-3:]
+    if not recent:
+        return "<div class='mx-runs'>No runs yet.</div>"
+    scores = [r["score"] for r in recent]
+    lines = "".join(f"<div><b>{r['score']:,}</b> · {escape(r['at'][:16].replace('T', ' '))}"
+                    f"{' · partial' if r.get('partial') else ''}</div>" for r in reversed(recent))
+    spread = ""
+    if len(scores) >= 2:
+        pct = (max(scores) - min(scores)) / (sum(scores) / len(scores)) * 100
+        spread = f"<div>Spread across these runs: <b>{pct:.1f}%</b></div>"
+    return f"<div class='mx-runs'>{lines}{spread}</div>"
+
+
+class ScoreRun:
+    """One benchmark at a time for the whole app, run off the UI thread."""
+
+    def __init__(self) -> None:
+        self.phase, self.progress, self.busy = "", 0.0, False
+        self.result: dict | None = None
+        self.error = ""
+
+    def start(self) -> bool:
+        if self.busy:
+            return False
+        self.busy, self.phase, self.progress, self.error = True, "Starting", 0.0, ""
+        threading.Thread(target=self._run, daemon=True).start()
+        return True
+
+    def _run(self) -> None:
+        def progress(phase: str, p: float) -> None:
+            self.phase, self.progress = phase, p
+
+        try:
+            m = run_all(progress, AI.borrow)
+            s = score(m)
+            self.result = score_store.save(RIG, m, s)
+        except Exception as exc:  # shown in the window
+            self.error = str(exc)
+        finally:
+            self.busy = False
+
+
+SCORE = ScoreRun()
+
+
+@app.get("/card/{run_id}")
+def card_route(run_id: str):
+    """The bare 1200x675 card: shown in the app (scaled) and rendered to PNG by Edge."""
+    run = score_store.get(run_id)
+    if not run:
+        return HTMLResponse("not found", status_code=404)
+    return HTMLResponse(card_page(run, _tokens()))
+
+
+@ui.page("/score")
+def score_page() -> None:
+    _head()
+    vram = RIG.main_gpu.vram_gb if RIG.main_gpu else 0.0
+    with ui.element("div").classes("mx"):
+        ui.html(header_html("score"), sanitize=False).classes("w-full")
+        with ui.element("div").classes("mx-score"):
+            with ui.element("div").classes("mx-score-main"):
+                ui.html("<div class='mx-intro'><h1>PC Score</h1><p>About 60 seconds. Measures the processor, "
+                        "memory and the graphics card running real AI, then shows what maxio can do on this rig. "
+                        "Measured offline, saved only on this PC.</p></div>", sanitize=False)
+                with ui.element("div").classes("mx-run"):
+                    run_btn = ui.button("RUN PC SCORE").classes("mx-btn").style("align-self:flex-start")
+                    phase = ui.html("", sanitize=False)
+                    bar = ui.html("", sanitize=False)
+                frame = ui.html("", sanitize=False)
+                with ui.row().classes("items-center gap-3"):
+                    save_btn = ui.button("SAVE CARD AS IMAGE").props("outline").classes("mx-btn-ghost")
+                    saved = ui.html("", sanitize=False)
+            with ui.element("div").classes("mx-panel"):
+                ui.html("<div class='row'><span class='k'>What this rig can run</span></div>", sanitize=False)
+                apps = ui.html("", sanitize=False)
+                ui.html("<div class='row'><span class='k'>Recent runs</span></div>", sanitize=False)
+                runs = ui.html("", sanitize=False)
+                note = ui.html("", sanitize=False)
+        ui.html("<footer class='mx-foot'><b>Max out your machine.</b>"
+                "<span>PC Score v1. Same version, same test, so scores can be compared.</span></footer>",
+                sanitize=False).classes("w-full")
+
+    shown = {"id": None, "busy": None}
+
+    async def save_card() -> None:
+        latest = score_store.latest()
+        if not latest:
+            return
+        out = pictures_dir() / f"maxio-score-{latest['id']}.png"
+        save_btn.set_enabled(False)
+        saved.set_content("<span class='mx-saved'>Saving…</span>")
+        try:
+            # Edge takes a few seconds; keep the window responsive meanwhile.
+            await ng_run.io_bound(export_png, f"http://127.0.0.1:{PORT['value']}/card/{latest['id']}", out)
+        except Exception as exc:
+            saved.set_content(f"<span class='mx-note'>{escape(str(exc))}</span>")
+            return
+        finally:
+            save_btn.set_enabled(True)
+        saved.set_content(f"<span class='mx-saved'>Saved to {escape(str(out))}</span>")
+        if sys.platform == "win32":
+            os.startfile(out.parent)  # open the folder so it's one drag into X
+
+    run_btn.on_click(lambda: SCORE.start())
+    save_btn.on_click(save_card)
+
+    def tick() -> None:
+        run_btn.set_enabled(not SCORE.busy)
+        run_btn.set_text("RUNNING…" if SCORE.busy else ("RUN AGAIN" if score_store.latest() else "RUN PC SCORE"))
+        if SCORE.busy:
+            phase.set_content(f"<span class='phase'>{escape(SCORE.phase)}</span>")
+            bar.set_content(f"<div class='mx-gauge'><i style='width:{SCORE.progress * 100:.0f}%;"
+                            f"--fit:{max(SCORE.progress, .01)}'></i></div>")
+        else:
+            phase.set_content(f"<span class='mx-note'>{escape(SCORE.error)}</span>" if SCORE.error else "")
+            bar.set_content("")
+        latest = score_store.latest()
+        if latest and (latest["id"], SCORE.busy) != (shown["id"], shown["busy"]):
+            shown["id"], shown["busy"] = latest["id"], SCORE.busy
+            frame.set_content(f"<div class='mx-frame'><iframe src='/card/{latest['id']}' "
+                              f"title='PC Score card'></iframe></div>")
+            m = Measurements(**latest["measurements"])
+            apps.set_content(apps_html(apps_for(vram, m)))
+            runs.set_content(runs_html(score_store.load_all()))
+            gpu_note = m.gpu_note
+            if gpu_note and AI.snapshot().error:
+                gpu_note += ". The AI engine could not start on this PC (see Private AI tab)."
+            note.set_content(f"<div class='mx-note'>{escape(gpu_note)}</div>" if gpu_note else "")
+        save_btn.set_visibility(latest is not None)
+        if latest is None and not SCORE.busy:
+            apps.set_content(apps_html(apps_for(vram, Measurements())))
+            runs.set_content(runs_html([]))
+
+    ui.timer(0.3, tick)
 
 
 @ui.page("/")
@@ -328,12 +523,13 @@ def run(argv: list[str] | None = None) -> None:
     parser.add_argument("--browser", action="store_true", help="open in a browser tab instead of a window (dev)")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args(argv)
+    PORT["value"] = args.port
 
     app.add_static_files("/assets", ASSETS)
     app.on_shutdown(AI.stop)  # never leave llama-server running after the window closes
     ui.run(
         title="maxio",
-        favicon=ASSETS / "maxio-mark.svg",
+        favicon=ASSETS / "maxio.ico",  # also the native window's icon (SVG isn't accepted there)
         dark=True,
         native=not args.browser,
         show=not args.browser,

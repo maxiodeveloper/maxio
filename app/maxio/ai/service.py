@@ -4,9 +4,12 @@ then answer questions. The UI polls ``snapshot()``; worker threads never touch U
 from __future__ import annotations
 
 import threading
+import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from typing import Iterator
 
-from .server import ChatResult, LlamaServer, ensure_ready
+from .server import ChatResult, LlamaServer, ensure_ready, installed
 
 SYSTEM = (
     "You are maxio, a private assistant running fully offline on the user's own PC. "
@@ -90,6 +93,36 @@ class AiService:
         except Exception as exc:
             self._history.pop()
             self._set(busy=False, error=f"Answer failed: {exc}", turn=self.snapshot().turn + 1)
+
+    @contextmanager
+    def borrow(self, timeout: float = 240) -> Iterator[LlamaServer | None]:
+        """Hold the engine for a benchmark: start it if needed, block chat while held.
+
+        Yields None if the engine is not installed or failed to start (see snapshot().error).
+        Never starts a download: that stays an explicit choice in the Private AI tab.
+        """
+        if self.snapshot().stage == "idle" and not installed(self.vram_gb):
+            yield None
+            return
+        self.start()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            with self._lock:
+                stage, busy = self._snap.stage, self._snap.busy
+                if stage == "ready" and not busy:
+                    self._snap.busy = True
+                    break
+            if stage == "error":
+                yield None
+                return
+            time.sleep(0.25)
+        else:
+            yield None
+            return
+        try:
+            yield self._server
+        finally:
+            self._set(busy=False)
 
     def reset(self) -> None:
         """Forget the conversation (not while an answer is still streaming)."""

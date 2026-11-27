@@ -11,6 +11,9 @@ Milestones done:
   chat model picked by VRAM (Qwen3 8B on 8 GB cards, Qwen3 4B below), checks both
   against SHA-256, runs `llama-server` on 127.0.0.1 and chats with it. Works on AMD
   and NVIDIA without CUDA, and keeps working with Wi-Fi off.
+- **M3 PC Score**: a ~45-second benchmark (CPU one core and all cores, memory, and the
+  GPU running the AI model), a score, the maxio apps this rig can run, and a 1200x675
+  card saved as PNG to `Pictures\maxio\`. Plus the new "rising m" logo and app icon.
 
 Nothing is sent anywhere except the one-time downloads from GitHub and Hugging Face.
 
@@ -36,6 +39,23 @@ py -3.13 -m venv .venv
 The speed test always uses the same prompt, seed 42, temperature 0 and 256 tokens
 (`maxio/ai/bench.py`), so anyone on the same version can reproduce a posted number.
 
+```powershell
+.venv\Scripts\python -m maxio.score      # PC Score from the command line, saved to scores.json
+```
+
+**PC Score v1** = 1000 x the weighted geometric mean of each measurement divided by a
+fixed reference (a mid-range 2022-23 gaming PC scores 1000). Weights: AI generation 35%,
+AI prompt reading 25%, CPU all cores 15%, CPU one core 10%, memory 15%. AI speed is
+multiplied by the model's size, so a small card running the 4B model isn't scored as
+faster. Each test keeps the best of three samples, because background work can only
+slow a sample down. Never change the references silently: a new formula is v2.
+
+## Antivirus
+
+Kaspersky (and likely other suites) can put the unsigned llama.cpp binaries in a
+restricted group; they then crash at start with 0xC0000142 even though the files are
+fine. Setting them to Trusted fixes it. The real installer needs code signing.
+
 ## Where files go
 
 `%LOCALAPPDATA%\maxio\` (engines, models, bench.json). Set `MAXIO_HOME` to move it.
@@ -53,5 +73,8 @@ that case maxio uses `%USERPROFILE%\.maxio\` instead.
 - `maxio/ai/server.py`: starts and talks to `llama-server` (OpenAI-style API, localhost only).
 - `maxio/ai/service.py`: background setup and chat state for the window.
 - `maxio/ai/bench.py`: the reproducible speed test.
-- `maxio/main.py`: the window (Rig and Private AI tabs).
-- `maxio/assets/`: Archivo font (latin subset, SIL OFL) and logos copied from `brand/logo/`.
+- `maxio/ai/winjob.py`: ties llama-server to the app's lifetime (it dies with the app, even on a crash).
+- `maxio/score/`: PC Score (`bench.py` measures, `scoring.py` scores and lists apps, `store.py` keeps runs, `card.py` renders the card and exports it with headless Edge).
+- `maxio/brand.py`: the rising-m logo as inline SVG (same path as `website/components/Wordmark.tsx`).
+- `maxio/main.py`: the window (Rig, PC Score and Private AI tabs).
+- `maxio/assets/`: Archivo font (latin subset, SIL OFL), app icon (`maxio.ico`, made from `brand/kit/maxio-app-icon.png`) and its SVG source.

@@ -34,6 +34,7 @@ class Model:
     label: str
     file: Download
     min_vram_gb: float  # weights + 8k context must fit on the card
+    params_b: float = 0.0  # billions of parameters; PC Score scales speed by this
     context: int = 8192
 
 
@@ -48,6 +49,7 @@ MODELS = [
             size=5027783488,
         ),
         min_vram_gb=7.5,
+        params_b=8.2,
     ),
     Model(
         id="qwen3-4b",
@@ -59,6 +61,7 @@ MODELS = [
             size=2497280256,
         ),
         min_vram_gb=0,
+        params_b=4.0,
     ),
 ]
 
