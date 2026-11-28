@@ -134,7 +134,7 @@ html, body { overflow: hidden; background: var(--ui-void) !important; }
 """
 
 NAV = [("score", "PC Score", 134, "/score"), ("ai", "Private AI", 274, "/ai"), ("trading", "Trading desk", 414, "/desk"),
-       ("creative", "Creative studio", 570, None), ("onchain", "On-chain guard", 740, None), ("earn", "Earn mode", 908, None)]
+       ("creative", "Creative studio", 570, "/studio"), ("onchain", "On-chain guard", 740, None), ("earn", "Earn mode", 908, None)]
 
 
 def head() -> None:

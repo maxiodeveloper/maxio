@@ -55,7 +55,8 @@ def test_summary_reads_every_section_then_writes_once():
     out = speech.summarize(chat, _talk(60), "English", lambda phase, p: phases.append((phase, round(p, 2))))
     n = len(speech.sections(_talk(60)))
     assert out == "**In short**: done."
-    assert len(calls) == n + 1 and "write in English" in calls[-1] and "[0:00 to " in calls[-1]
+    assert len(calls) == n + 1 and "write in English" in calls[-1]
+    assert "[0:00] Sentence number 0" in calls[0] and "\n\n[0:30] Sentence number 3" in calls[0]  # real times
     assert phases[0][0].startswith("Reading 0:00 to ") and phases[-1][0] == "Writing the summary"
     assert all(0 <= p < 1 for _, p in phases)
 

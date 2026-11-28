@@ -50,6 +50,17 @@ Milestones done:
   scrubbed from paths; nothing is sent, the user can read a report and share it themselves.
   The rig detail page (`/rig`) moved to the light core design.
 
+- **M8 Leaderboard** (built, not live yet): `../server/leaderboard/` is a small standard-library
+  service for an opt-in PC Score board. In the app, "Share this score" shows everything that
+  would be sent before sending it; both leaderboard links stay hidden until an address is set
+  in `maxio/score/share.py`.
+- **M9 Transcripts** (Creative studio, part 1): `/studio` turns a recording (MP3, WAV, FLAC, OGG;
+  M4A and MP4 when FFmpeg is installed) into a timestamped transcript with whisper.cpp, then the
+  chat model writes a summary with real times. whisper.cpp ships no Vulkan build for Windows, so
+  listening runs on the processor: about 9x real time with the small model on an i5-12400 (a
+  2-hour Space in about 13 minutes), 28x with the base model. "Write it in English" translates
+  while transcribing; the summary can be in English or Indonesian.
+
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
 (PC Score, Private AI, Trading desk, the rig detail page) share a header where a mini core is the Home button and every app
@@ -131,6 +142,8 @@ that case maxio uses `%USERPROFILE%\.maxio\` instead.
 - `maxio/settings_screen.py`, `maxio/settings.py`, `maxio/update.py`, `maxio/reports.py`: Settings, the update check and local error reports.
 - `maxio/runtime.py`: paths and commands that differ between a checkout and the installed app.
 - `packaging/`: PyInstaller spec, Inno Setup script, build script and release notes for maintainers.
+- `maxio/studio/speech.py`, `maxio/studio_screen.py`: Creative studio's transcripts (engine, summary, storage) and its screen.
+- `maxio/score/share.py`: the opt-in leaderboard client.
 - `maxio/main.py`: the window, home screen and startup.
 - `evals/chart_cases.py`: ten synthetic chart screenshots and the grader for the chart reader (`make`, `run`).
 - `maxio/assets/`: Archivo font (latin subset, SIL OFL), app icon (`maxio.ico`, made from `brand/kit/maxio-app-icon.png`) and its SVG source.

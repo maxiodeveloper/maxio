@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse
 from nicegui import app, ui
 
 from . import __version__, reports, runtime
-from . import chart_screen, rig_screen, screens, settings_screen  # noqa: F401  these register their pages
+from . import chart_screen, rig_screen, screens, settings_screen, studio_screen  # noqa: F401  page registration
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .brand import LOCKUP_CSS, lockup_html
@@ -251,7 +251,9 @@ def home_page() -> None:
   <p>maxio sits at the centre of your PC. Every app is linked to it. Open one to start.</p></div>
 <div class="mx-lab dim" style="left:1290px;top:516px">On-chain guard<small>Release 2</small></div>
 <div class="mx-lab dim" style="left:150px;top:516px">Earn mode<small>Later</small></div>
-<div class="mx-lab dim row" style="left:720px;top:804px">Creative studio<small>Release 2</small></div>
+<a class="mx-lab row" href="/studio" style="left:720px;top:812px">Creative studio<small>Transcribe a recording</small></a>
+<a class="mx-hit" href="/studio" style="left:720px;top:770px;width:80px;height:80px;margin:-40px 0 0 -40px"
+   aria-label="Open Creative studio"></a>
 <a class="mx-hit" href="/score" style="left:380px;top:470px" aria-label="Open PC Score"></a>
 <a class="mx-hit" href="/ai" style="left:1060px;top:470px" aria-label="Open Private AI"></a>
 <div class="mx-legend"><span><i class="lit"></i>Linked and glowing: ready</span>
@@ -278,7 +280,7 @@ def home_page() -> None:
     refresh_rig()
     ui.timer(1.0, refresh_rig)
     # Both apps on the X axis are released, so both glow and are linked to the core.
-    ui.timer(0.05, lambda: ui.run_javascript("maxioHome.start({score: true, ai: true, desk: true});"), once=True)
+    ui.timer(0.05, lambda: ui.run_javascript("maxioHome.start({score: true, ai: true, desk: true, studio: true});"), once=True)
 
 
 @app.get("/desk/card/{day}")

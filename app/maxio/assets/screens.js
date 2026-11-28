@@ -3,12 +3,12 @@
 // Every screen is a 1440x900 stage scaled to the window, like the home screen.
 (function () {
   const Y = 36;
-  // Home-screen order: PC Score, Private AI, then the apps that are not released yet.
+  // Home-screen order. Apps that are not released yet are drawn faint.
   const NAV = [
     { key: 'score', x: 122, kind: 'burst', ready: true },
     { key: 'ai', x: 262, kind: 'swirl', ready: true },
     { key: 'trading', x: 402, kind: 'grid', ready: true },
-    { key: 'creative', x: 558, kind: 'bloom' },
+    { key: 'creative', x: 558, kind: 'bloom', ready: true },
     { key: 'onchain', x: 728, kind: 'shield' },
     { key: 'earn', x: 896, kind: 'spark' },
   ];
@@ -31,6 +31,7 @@
     if (which === 'score') mx.form(300, 470 - 72, 170, { state: 'ready', kind: 'burst', density: 1600 });
     if (which === 'ai') mx.form(1290, 92, 54, { state: 'ready', kind: 'swirl' });
     if (which === 'trading') mx.form(1237, 70, 44, { state: 'ready', kind: 'grid', density: 520 });
+    if (which === 'creative') mx.form(1237, 70, 44, { state: 'ready', kind: 'bloom', density: 520 });
     if (which === 'rig') mx.core(300, 470 - 72, { scale: .62, fibres: 2200 });  // the core is the PC itself
   }
 

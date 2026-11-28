@@ -172,3 +172,75 @@ class Updater:
 
 
 UPDATE = Updater()
+
+
+class StudioRun:
+    """One transcript at a time: listen (whisper.cpp on the processor), then let the chat model
+    summarise. Both steps report progress for the Creative studio screen."""
+
+    def __init__(self) -> None:
+        self.phase, self.progress, self.busy, self.error = "", 0.0, False, ""
+        self.result_id = ""  # id of the transcript the last run produced
+        self._holder: dict = {}
+
+    def start(self, path: str, model_id: str = "small", translate: bool = False,
+              summary_language: str | None = "English") -> bool:
+        if self.busy:
+            return False
+        self.busy, self.phase, self.progress, self.error = True, "Getting ready", 0.0, ""
+        self.result_id, self._holder = "", {}
+        threading.Thread(target=self._run, args=(path, model_id, translate, summary_language),
+                         daemon=True, name="studio").start()
+        return True
+
+    def stop(self) -> None:
+        self._holder["stopped"] = True
+        proc = self._holder.get("proc")
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+
+    def _run(self, path: str, model_id: str, translate: bool, summary_language: str | None) -> None:
+        from pathlib import Path
+
+        from .studio import speech
+        share = 0.75 if summary_language else 1.0  # of the bar, for the listening step
+        try:
+            model = speech.model_by_id(model_id)
+
+            def status(stage: str, done: int, total: int) -> None:
+                what = "the speech engine" if stage == "engine" else f"the {model.label.lower()} speech model"
+                size = f" ({done / 1e6:.0f} of {total / 1e6:.0f} MB)" if total else ""
+                self.phase = f"Downloading {what}{size}"
+
+            def on_progress(pct: int) -> None:
+                self.phase, self.progress = f"Listening · {pct}%", share * pct / 100
+
+            self.phase = "Listening"
+            t = speech.transcribe(Path(path), model, translate=translate, on_progress=on_progress,
+                                  status=status, holder=self._holder)
+            speech.save(t)  # the transcript is safe even if the summary fails
+            self.result_id = t.id
+            if summary_language and not self._holder.get("stopped"):
+                self.phase, self.progress = "Loading the AI model for the summary", share
+                with AI.borrow() as server:
+                    if server is None:
+                        self.error = "The transcript is ready. Set up Private AI to get summaries too."
+                        return
+
+                    def chat(messages: list[dict], max_tokens: int, temperature: float) -> str:
+                        return server.chat(messages, max_tokens=max_tokens, temperature=temperature).text
+
+                    def summary_progress(phase: str, p: float) -> None:
+                        self.phase, self.progress = phase, share + (1 - share) * p
+
+                    t.summary = speech.summarize(chat, t.segments, summary_language, summary_progress)
+                speech.save(t)
+        except speech.SpeechError as exc:
+            self.error = "" if str(exc) == "Stopped" else str(exc)
+        except Exception as exc:  # shown in the window
+            self.error = f"Transcription failed: {exc}"
+        finally:
+            self.busy, self.progress = False, 0.0
+
+
+STUDIO = StudioRun()

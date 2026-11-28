@@ -272,8 +272,8 @@ def paragraphs(segments: list[Segment], every: float = 60.0) -> list[tuple[float
     return out
 
 
-def as_text(segments: list[Segment]) -> str:
-    return "\n\n".join(f"[{clock(t)}] {text}" for t, text in paragraphs(segments))
+def as_text(segments: list[Segment], every: float = 60.0) -> str:
+    return "\n\n".join(f"[{clock(t)}] {text}" for t, text in paragraphs(segments, every))
 
 
 def sections(segments: list[Segment], size: int = 9000) -> list[tuple[float, float, str]]:
@@ -292,12 +292,16 @@ def sections(segments: list[Segment], size: int = 9000) -> list[tuple[float, flo
     return out
 
 
-MAP_PROMPT = ("This is part of a transcript of a recording, from {a} to {b}. Speech recognition may have misheard "
-              "names. Write 3 to 6 terse bullet points with what was said that matters: claims, numbers, names, "
-              "decisions, disagreements. No introduction.\n\n{text}")
-REDUCE_PROMPT = ("Below are notes on every part of a recording ({length} long), in order, with time ranges. Using "
-                 "only these notes, write in {language}:\n1. **In short**: two or three sentences.\n"
-                 "2. **Key points**: 5 to 8 bullet points, each with its time like [12:30].\n"
+MAP_PROMPT = ("This is part of a transcript of a recording, from {a} to {b}. Each paragraph starts with its time "
+              "in square brackets. Speech recognition may have misheard names. Write 3 to 6 terse bullet points "
+              "with what was said that matters: claims, numbers, names, decisions, disagreements. Start every "
+              "bullet with the time of the paragraph it comes from, copied exactly, like [12:30]. "
+              "No introduction.\n\n{text}")
+REDUCE_PROMPT = ("Below are notes on every part of a recording ({length} long), in order. Each note starts with "
+                 "the time it was said. Using only these notes, write in {language}:\n"
+                 "1. **In short**: two or three sentences.\n"
+                 "2. **Key points**: 5 to 8 bullet points, each starting with the time from its note, like "
+                 "[12:30]. Never invent a time.\n"
                  "3. **Worth checking**: claims or numbers a listener should verify, if any.\n"
                  "Do not add anything that is not in the notes, and give no financial advice.\n\n{notes}")
 Chat = Callable[[list[dict], int, float], str]  # (messages, max_tokens, temperature) -> text
@@ -311,8 +315,10 @@ def summarize(chat: Chat, segments: list[Segment], language: str = "English",
     for i, (a, b, text) in enumerate(work, start=1):
         if progress:
             progress(f"Reading {clock(a)} to {clock(b)} ({i}/{len(work)})", (i - 1) / (len(work) + 1))
-        notes.append(f"[{clock(a)} to {clock(b)}]\n" + chat(
-            [{"role": "user", "content": MAP_PROMPT.format(a=clock(a), b=clock(b), text=text)}], 300, 0.2))
+        # The model sees real times every half minute, so the summary can cite them instead of guessing.
+        stamped = as_text([s for s in segments if a <= s.start < b], every=30.0) or text
+        notes.append(chat([{"role": "user", "content": MAP_PROMPT.format(a=clock(a), b=clock(b), text=stamped)}],
+                          350, 0.2))
     while sum(len(n) for n in notes) > 16000 and len(notes) > 1:  # very long recordings: fold the notes
         notes = [chat([{"role": "user", "content": "Merge these notes into at most 8 bullet points, keeping the "
                         "times and numbers:\n\n" + "\n\n".join(notes[j:j + 4])}], 400, 0.2)
