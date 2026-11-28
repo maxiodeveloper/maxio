@@ -68,7 +68,8 @@ Milestones done:
   bottom, caption bar, subtitle) turn a picture into a meme. The chat model leaves the GPU while
   a picture is painted and returns on the next question.
 
-- **The pet (trial)**: `python -m maxio --pet` runs maxio as a light core living on the desktop
+- **The pet** (how the installed app starts since 0.8.0; `--window` opens the classic window):
+  `python -m maxio --pet` runs maxio as a light core living on the desktop
   instead of an app window. Idle, a small 3D core (WebGL points, beating like a heart) sits bottom
   right in a frameless, see-through, always-on-top window. Ctrl + Space, a click or the tray icon
   calls it: the window grows over the work area, the desktop dims softly and the apps appear on its
@@ -85,6 +86,9 @@ Milestones done:
   taken just before it opens, kept in memory for three minutes), "draw me a picture of ..."
   paints, anything else is asked. The microphone is never open while the pet idles; `/chart`
   typed in the ask line does the same as the spoken command.
+  A file dropped on the core is read by its kind (PDF, recording, chart picture). A gold ripple
+  on the idle core means a brief is waiting unread, and the idle core hides while a fullscreen
+  app has the screen. Starting maxio a second time calls the pet that is already running.
   `maxio/pet/shell.py` owns the window, shortcut and tray and starts the app as a windowless
   server; `maxio/pet/page.py` and `assets/pet.js` are what it shows. Windows only.
 

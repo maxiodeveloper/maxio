@@ -31,7 +31,7 @@ def test_page_is_bare_and_lists_the_apps():
 def test_state_reports_idle_engine(monkeypatch):
     s = page.state()
     assert set(s) == {"ready", "stage", "busy", "working", "phase", "gpu", "partial", "turn", "error", "failed",
-                      "image", "tps", "news"}
+                      "image", "tps", "news", "call"}
     assert 0.0 <= s["gpu"] <= 1.0
     assert s["busy"] is False and s["working"] is False and s["partial"] == ""
 
@@ -189,3 +189,27 @@ def test_the_idle_pet_steps_aside_for_fullscreen_apps():
     pet = Fake()
     pet._step_aside(True)  # no window yet: nothing to hide
     assert pet._away is False
+
+
+def test_starting_maxio_again_calls_the_pet_that_is_here():
+    before = page.state()["call"]
+    page.pet_call_route()
+    assert page.state()["call"] == before + 1
+
+
+def test_the_pet_introduces_itself_only_once(tmp_path, monkeypatch):
+    from maxio.ai import download
+    monkeypatch.setattr(download, "data_dir", lambda: tmp_path)
+    assert shell.first_meeting() is True
+    assert shell.first_meeting() is False
+
+
+def test_voice_fetches_its_model_before_opening_the_microphone(monkeypatch):
+    from maxio.pet import voice
+    from maxio.studio import speech
+    fetched = []
+    monkeypatch.setattr(speech, "installed", lambda model: False)
+    monkeypatch.setattr(speech, "ensure", lambda model, status=None: fetched.append(model.id))
+    monkeypatch.setattr(voice, "record", lambda: (_ for _ in ()).throw(AssertionError("microphone opened")))
+    reply = voice.listen()
+    assert reply["ok"] is False and "voice model" in reply["error"]

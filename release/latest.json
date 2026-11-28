@@ -1,7 +1,7 @@
 {
-  "version": "0.7.0",
-  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.7.0/maxio-setup-0.7.0.exe",
-  "sha256": "35ed87a6805a6abf514619ae5e6ee668ec836d75efeeeb75476307c38ec3358c",
-  "size": 35244359,
-  "notes": "First alpha: PC Score with leaderboard, Private AI, Trading desk, transcripts."
+  "version": "0.8.0",
+  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.8.0/maxio-setup-0.8.0.exe",
+  "sha256": "c45f91ba47e2c50a5c294e7cbf10e1056bcf4b15bbcd1a4aa7245bb49e0c1d8e",
+  "size": 35822531,
+  "notes": "maxio becomes a desktop pet: light core, voice, drop a file, pictures."
 }

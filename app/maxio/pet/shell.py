@@ -102,13 +102,46 @@ def start_server(port: int) -> subprocess.Popen | None:
     raise RuntimeError("The maxio server did not start")
 
 
+def call_running_pet(port: int) -> None:
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/pet/call", data=b"{}",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=3).close()
+    except OSError:
+        pass
+
+
+def only_pet() -> object | None:
+    """A named Windows mutex: None when another pet already holds it."""
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    handle = kernel32.CreateMutexW(None, False, "maxio-pet")
+    if not handle or kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+        return None
+    return handle
+
+
+def first_meeting() -> bool:
+    """True once: the very first time the pet runs on this PC, so it can introduce itself."""
+    from ..ai import download
+    mark = download.data_dir() / "pet-met.txt"
+    if mark.exists():
+        return False
+    try:
+        mark.write_text("met", encoding="utf-8")
+    except OSError:
+        pass
+    return True
+
+
 class Pet:
-    def __init__(self, port: int) -> None:
+    def __init__(self, port: int, introduce: bool = False) -> None:
         import webview
         self._webview = webview
         self._port = port
         self._work = work_area()
         self._hwnd = 0
+        self._introduce = introduce
         self._open = False  # called and covering the screen
         self._away = False  # hidden because a fullscreen app has the screen
         spot = idle_rect(self._work)
@@ -137,6 +170,9 @@ class Pet:
 
         form.Invoke(Action(apply))
         self.collapse()  # the exact idle spot (a new window is placed a few pixels off)
+        if self._introduce:  # first time on this PC: come out and say how to call it
+            threading.Timer(2.5, lambda: self._window.evaluate_js(
+                "window.maxioPet && maxioPet.summon().then(maxioPet.hello)")).start()
 
     def _watch_drops(self) -> None:
         """A file dropped on the core (or anywhere on the open pet) is handed to the page with its path."""
@@ -276,10 +312,25 @@ def start_tray(pet: Pet):
     return icon
 
 
+def quit_with_server(pet: Pet, server: subprocess.Popen) -> None:
+    """When the server goes (an update is being installed, or it crashed), the pet goes too."""
+    def loop() -> None:
+        server.wait()
+        pet._quit()
+
+    threading.Thread(target=loop, daemon=True, name="pet-server-watch").start()
+
+
 def run(port: int = 8765) -> None:
     import webview
+    mutex = only_pet()  # kept until this process ends
+    if mutex is None:
+        call_running_pet(port)  # maxio was started twice: the pet that is here comes out
+        return
     server = start_server(port)
-    pet = Pet(port)
+    pet = Pet(port, introduce=first_meeting())
+    if server is not None:
+        quit_with_server(pet, server)
     listen_for_hotkey(pet)
     watch_for_fullscreen(pet)
     tray = start_tray(pet)

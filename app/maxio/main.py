@@ -325,14 +325,17 @@ def run(argv: list[str] | None = None) -> None:
     parser.add_argument("--brief", action="store_true",
                         help="make today's morning brief and exit (what the 06:30 scheduled task runs)")
     parser.add_argument("--pet", action="store_true",
-                        help="live on the desktop as the light core instead of opening the app window")
+                        help="live on the desktop as the light core (how the installed app starts)")
+    parser.add_argument("--window", action="store_true",
+                        help="open the classic app window instead of the pet")
     parser.add_argument("--version", action="version", version=f"maxio {__version__}")
     args = parser.parse_args(argv)
     PORT["value"] = args.port
     if args.brief:
         from .desk.__main__ import main as make_brief
         raise SystemExit(make_brief())
-    if args.pet:
+    # The installed app is the pet. A checkout opens the window unless asked, which suits development.
+    if args.pet or (runtime.frozen() and not args.window and not args.browser):
         from .pet import shell
         shell.run(args.port)  # starts this same app as a windowless server and shows the pet
         return

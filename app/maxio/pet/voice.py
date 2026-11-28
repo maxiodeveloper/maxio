@@ -135,8 +135,34 @@ def route(said: str) -> dict:
     return {"kind": "ask", "text": text}
 
 
+_fetching = threading.Lock()
+
+
+def voice_ready() -> bool:
+    """True when the speech engine and model are on this PC. If not, start fetching them in the
+    background (the pinned, checksummed download Creative studio uses) and say no for now."""
+    from ..studio import speech
+    model = speech.model_by_id("base")
+    if speech.installed(model):
+        return True
+
+    def fetch() -> None:
+        try:
+            speech.ensure(model)
+        except Exception:
+            pass  # no network: the next try starts it again
+        finally:
+            _fetching.release()
+
+    if _fetching.acquire(blocking=False):
+        threading.Thread(target=fetch, daemon=True, name="pet-voice-model").start()
+    return False
+
+
 def listen() -> dict:
     """Record one sentence and say what it asks for. One listener at a time."""
+    if not voice_ready():
+        return {"ok": False, "error": "Getting the voice model ready (about 150 MB, once). Try again in a minute."}
     if not _busy.acquire(blocking=False):
         return {"ok": False, "error": "Already listening."}
     try:

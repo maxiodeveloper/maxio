@@ -11,7 +11,9 @@ REPO = APP.parent
 VERSION = re.search(r'__version__ = "([^"]+)"', (APP / "maxio" / "__init__.py").read_text(encoding="utf-8")).group(1)
 
 ng_datas, ng_binaries, ng_hidden = collect_all("nicegui")
-datas = ng_datas + [
+# The pet: the microphone (PortAudio comes as a data file) and the tray icon.
+sd_datas, sd_binaries, sd_hidden = collect_all("_sounddevice_data")
+datas = ng_datas + sd_datas + [
     (str(APP / "maxio" / "assets"), "maxio/assets"),
     (str(REPO / "brand" / "tokens.css"), "brand"),
 ]
@@ -19,9 +21,10 @@ datas = ng_datas + [
 a = Analysis(
     [str(APP / "packaging" / "launch.py")],
     pathex=[str(APP)],
-    binaries=ng_binaries,
+    binaries=ng_binaries + sd_binaries,
     datas=datas,
-    hiddenimports=ng_hidden + ["maxio.desk.__main__"],
+    hiddenimports=ng_hidden + sd_hidden + ["maxio.desk.__main__", "sounddevice", "pystray._win32", "webview.dom",
+                                           "PIL.ImageGrab"],
     excludes=["pytest", "tkinter", "matplotlib", "numpy.tests"],
     noarchive=False,
 )

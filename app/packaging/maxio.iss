@@ -1,5 +1,5 @@
 ; Inno Setup script for maxio-setup-<version>.exe
-;   ISCC /DAppVersion=0.7.0 packaging\maxio.iss      (build.ps1 does this after PyInstaller)
+;   ISCC /DAppVersion=0.8.0 packaging\maxio.iss      (build.ps1 does this after PyInstaller)
 ; Installs for the current user only (no administrator prompt). AI engines, models and the
 ; user's data live in %LOCALAPPDATA%\maxio and are neither installed nor removed here.
 
@@ -37,6 +37,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: "autostart"; Description: "Start maxio when Windows starts (it waits in the corner of the screen)"
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "maxio"; ValueData: """{app}\maxio.exe"""; Tasks: autostart; Flags: uninsdeletevalue
 
 [InstallDelete]
 ; Files of an older version must not linger next to the new ones.

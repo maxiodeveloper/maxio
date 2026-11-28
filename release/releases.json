@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.8.0",
+    "date": "2026-11-29",
+    "stage": "alpha",
+    "file": "maxio-setup-0.8.0.exe",
+    "size": 35822531,
+    "sha256": "c45f91ba47e2c50a5c294e7cbf10e1056bcf4b15bbcd1a4aa7245bb49e0c1d8e",
+    "summary": "maxio becomes a pet: a light core that lives on your desktop and comes when called.",
+    "changes": [
+      "maxio now lives on your desktop as a 3D light core instead of a window. It waits in the corner and comes out when you press Ctrl + Space, click it, or use the tray icon.",
+      "Answers appear as free text over your desktop, with no window around them.",
+      "The core beats like a heart, and the beat follows how hard your graphics card is working.",
+      "Talk to it: press F2 and speak. The microphone is on only while you speak, and the words are recognised on your PC.",
+      "Say or type \"read this chart\" and it reads the chart that was on your screen when you called it.",
+      "Drop a file onto the core: a PDF is read, a recording is transcribed, a screenshot is read as a chart.",
+      "Type /image and a few words to paint a picture on your own graphics card. Creative studio also adds meme captions.",
+      "A gold ripple tells you a new morning brief is waiting. The core hides while a game, a film or a presentation fills the screen.",
+      "The classic window is still there: right-click the tray icon and choose Open the classic window."
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-11-28",
     "stage": "alpha",

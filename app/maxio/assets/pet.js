@@ -341,12 +341,18 @@
     phaseEl.textContent = reply.error || 'Something went wrong.';
   }
 
+  function hello() {                    // the first time on this PC
+    phaseEl.textContent = 'Ctrl + Space calls me and sends me back. Esc sends me back too.';
+  }
+
   let pollTimer = 0;
   async function poll() {
     clearTimeout(pollTimer);
     try {
       const s = await (await fetch('/pet/state', { cache: 'no-store' })).json();
       live.working = s.working; live.gpu = s.gpu || 0; live.news = !!s.news;
+      if (live.call != null && s.call !== live.call && view.mode === 'idle') summon();   // started again: come out
+      live.call = s.call;
       if (live.painting && !s.working) {                                   // painting has stopped
         const made = s.image && s.image !== live.painting;
         live.painting = null; live.wasWorking = false;
@@ -405,7 +411,7 @@
   document.getElementById('mic').addEventListener('click', speak);
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { live.hidden = document.hidden; });
-  window.maxioPet = { summon, dismiss, toggle, dropped, state: () => view.mode, news: () => live.news };
+  window.maxioPet = { summon, dismiss, toggle, dropped, hello, state: () => view.mode, news: () => live.news };
 
   resize(); poll(); requestAnimationFrame(frame);
   if (new URLSearchParams(location.search).has('open')) summon();   // development: start called

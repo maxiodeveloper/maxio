@@ -116,6 +116,9 @@ def pet_chat() -> int:
     return store.new_chat(CHAT_TITLE)
 
 
+_calls = {"n": 0}
+
+
 def state() -> dict:
     """What the page needs to behave: whether something is working, and the answer so far."""
     s = AI.snapshot()
@@ -131,6 +134,7 @@ def state() -> dict:
             "partial": s.partial, "turn": s.turn, "error": s.error, "failed": failed,
             # a brief nobody has opened yet: the idle core ripples gold until the desk is looked at
             "news": "" if DESK.busy else desk_store.unread(),
+            "call": _calls["n"],  # goes up when maxio is started again while the pet is already here
             "image": IMAGES.result_id, "tps": round(s.last.tokens_per_second, 1) if s.last else 0.0}
 
 
@@ -218,3 +222,10 @@ async def pet_screen_route(request: Request) -> JSONResponse:
 def pet_listen_route() -> JSONResponse:
     """Open the microphone for one sentence (the user pressed Speak) and say what it asks for."""
     return JSONResponse(voice.listen())
+
+
+@app.post("/pet/call")
+def pet_call_route() -> JSONResponse:
+    """maxio was started a second time: the pet that is already here comes out instead."""
+    _calls["n"] += 1
+    return JSONResponse({"ok": True})
