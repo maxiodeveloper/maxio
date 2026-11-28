@@ -1,0 +1,22 @@
+# /etc/systemd/system/maxio-leaderboard.service
+# The PC Score leaderboard: listens on 127.0.0.1:8787 only; nginx adds TLS in front of it.
+[Unit]
+Description=maxio PC Score leaderboard
+After=network.target
+
+[Service]
+User=maxio-board
+Group=maxio-board
+WorkingDirectory=/opt/maxio-leaderboard
+ExecStart=/usr/bin/python3 /opt/maxio-leaderboard/server.py --port 8787 --db /var/lib/maxio-leaderboard/scores.db --trust-proxy
+Restart=on-failure
+RestartSec=3
+# The service needs nothing but its own database folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/maxio-leaderboard
+
+[Install]
+WantedBy=multi-user.target

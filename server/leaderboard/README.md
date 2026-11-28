@@ -6,7 +6,8 @@ A small HTTP service for the opt-in PC Score leaderboard. Python 3.10+ standard 
 python server.py --port 8787 --db /var/lib/maxio/scores.db --trust-proxy
 ```
 
-Run it on 127.0.0.1 behind a reverse proxy that terminates TLS and forwards `/api/` to the port,
+Run it on 127.0.0.1 behind a reverse proxy that terminates TLS (see `deploy/` for a systemd unit, an nginx
+snippet and step-by-step notes),
 passing `X-Forwarded-For`. Then set `LEADERBOARD_URL` in `app/maxio/score/share.py` to the public
 `https://` address and release a new app version: sharing is hidden in the app until that is set.
 
