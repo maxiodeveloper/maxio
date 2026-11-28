@@ -7,7 +7,7 @@
   const NAV = [
     { key: 'score', x: 122, kind: 'burst', ready: true },
     { key: 'ai', x: 262, kind: 'swirl', ready: true },
-    { key: 'trading', x: 402, kind: 'grid' },
+    { key: 'trading', x: 402, kind: 'grid', ready: true },
     { key: 'creative', x: 558, kind: 'bloom' },
     { key: 'onchain', x: 728, kind: 'shield' },
     { key: 'earn', x: 896, kind: 'spark' },
@@ -30,6 +30,7 @@
     const mx = MaxioCore.create(canvas, { width: 1440, height: 828, seed: which === 'score' ? 29 : 13 });
     if (which === 'score') mx.form(300, 470 - 72, 170, { state: 'ready', kind: 'burst', density: 1600 });
     if (which === 'ai') mx.form(1290, 92, 54, { state: 'ready', kind: 'swirl' });
+    if (which === 'trading') mx.form(1237, 70, 44, { state: 'ready', kind: 'grid', density: 520 });
   }
 
   // Sub-scores as light streams: full length (420 px) is 2,100 points.

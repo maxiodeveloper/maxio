@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from collections import namedtuple
 
-from maxio.home import (ai_label, chat_groups, delta_label, greeting, name_from_memories, rig_line, score_label,
+from maxio.home import (ai_label, brief_label, chat_groups, delta_label, greeting, name_from_memories, rig_line, score_label,
                         short_cpu, short_gpu, stamp, when)
 from maxio.telemetry import Load
 
@@ -72,3 +72,10 @@ def test_chat_groups():
     assert [(label, [c.id for c in items]) for label, items in groups] == [
         ("Today", [1]), ("This week", [2]), ("Earlier", [3])]
     assert chat_groups([], EVENING) == []
+
+
+def test_brief_label():
+    assert brief_label(None, EVENING) == "Morning brief · not made yet"
+    assert brief_label({"generated_at": "2026-11-28T06:31:00+07:00"}, EVENING) == "Morning brief · today 06:31"
+    assert brief_label({"generated_at": "2026-11-27T06:30:00+07:00"}, EVENING) == "Morning brief · yesterday 06:30"
+    assert brief_label({"generated_at": "2026-11-20T06:30:00+07:00"}, EVENING) == "Morning brief · 20 Nov"

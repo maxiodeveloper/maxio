@@ -21,6 +21,15 @@ Milestones done:
   document section by section and then combines the notes. The 36-page Ethereum
   whitepaper summarizes offline in about 3.5 minutes on an RX 6650 XT.
 
+- **M5 Morning brief** (Trading desk, part 1): every morning the app reads the last 24
+  hours of crypto news from six official RSS feeds (CoinDesk, Cointelegraph, Decrypt,
+  Bitcoin Magazine, The Defiant, The Block) and the local model writes 2 or 3 points
+  and a news tone (-2 to +2) for up to 5 chosen coins, plus a market overview. Runs at
+  06:30 through a Windows scheduled task the user switches on in the app, or by itself
+  when the window is open after 06:00. Takes about 20 s on an RX 6650 XT.
+  `python -m maxio.desk` makes one by hand. "Save image" exports a 1200x675 card for X.
+  The tone describes the news, never the price, and advice-like lines are dropped.
+
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
 (PC Score, Private AI) share a header where a mini core is the Home button and every app

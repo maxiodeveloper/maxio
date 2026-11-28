@@ -97,6 +97,17 @@ def chat_groups(chats: list, now: datetime) -> list[tuple[str, list]]:
     return [(label, items) for label, items in groups.items() if items]
 
 
+def brief_label(brief: dict | None, now: datetime) -> str:
+    """Under Trading desk on the home screen: 'Morning brief · today 06:31'."""
+    if not brief:
+        return "Morning brief · not made yet"
+    day = stamp(brief.get("generated_at", ""), now)
+    if day.startswith(("Today", "Yesterday")):
+        when_txt, clock = day.split(", ", 1)
+        return f"Morning brief · {when_txt.lower()} {clock}"
+    return f"Morning brief · {day.split(',')[0]}"
+
+
 def ai_label(is_installed: bool, model: str, tokens_per_second: float, download_gb: float) -> str:
     if not is_installed:
         return f"Set up · {download_gb:.1f} GB, one time"

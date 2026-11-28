@@ -5,7 +5,7 @@
   const CX = 720, CY = 470;
 
   function drawHome(canvas, ready) {
-    ready = Object.assign({ score: true, ai: true }, ready || {});
+    ready = Object.assign({ score: true, ai: true, desk: false }, ready || {});
     const mx = MaxioCore.create(canvas, { width: 1440, height: 900, seed: 7 });
     mx.axes(CX, CY, { y0: 130, y1: 830, x0: 60, x1: 1380 });
     // Ready apps get a stream of light from the core; the rest a dashed link.
@@ -16,10 +16,14 @@
     mx.form(380, CY, 38, { state: ready.score ? 'ready' : 'soon', kind: 'burst' }); // PC Score
     mx.form(1290, CY, 28, { state: 'soon', kind: 'shield' });  // On-chain guard
     mx.form(150, CY, 26, { state: 'soon', kind: 'spark' });    // Earn mode
-    mx.form(CX, 166, 24, { state: 'soon', kind: 'grid' });     // Trading desk
+    // Trading desk (top): its morning brief has shipped, so it glows and is linked.
+    if (ready.desk) mx.stream(CX, CY - 236, CX, 166 + 34, { particles: 700, width: 9 });
+    else mx.link(CX, CY - 236, CX, 198);
+    mx.form(CX, 166, ready.desk ? 30 : 24, { state: ready.desk ? 'ready' : 'soon', kind: 'grid',
+                                             density: ready.desk ? 420 : undefined });
     mx.form(CX, 770, 24, { state: 'soon', kind: 'bloom' });    // Creative studio
     mx.link(1112, CY, 1254, CY); mx.link(328, CY, 184, CY);
-    mx.link(CX, CY - 236, CX, 198); mx.link(CX, CY + 236, CX, 738);
+    mx.link(CX, CY + 236, CX, 738);
   }
 
   // Fit the 1440x900 stage into the window, keeping its proportions.

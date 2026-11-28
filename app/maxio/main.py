@@ -7,6 +7,7 @@ PC Score and Private AI live in screens.py; shared objects in state.py.
 from __future__ import annotations
 
 import argparse
+import re
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -20,10 +21,12 @@ from .ai.catalog import pick_model
 from .ai.server import installed
 from .brand import LOCKUP_CSS, lockup_html
 from .hardware import Rig
-from .home import ai_label, greeting, name_from_memories, rig_line, score_label, short_gpu
+from .desk import store as desk_store
+from .desk.card import brief_card_page
+from .home import ai_label, brief_label, greeting, name_from_memories, rig_line, score_label, short_gpu
 from .score import store as score_store
 from .score.card import card_page
-from .state import AI, PORT, RIG, TELEMETRY
+from .state import AI, DESK, PORT, RIG, TELEMETRY, start_auto_brief
 from .tiers import tier_for
 
 HERE = Path(__file__).resolve().parent
@@ -311,12 +314,11 @@ def home_page() -> None:
             ui.html("<canvas id='mx-core' aria-hidden='true'></canvas>", sanitize=False)
             ui.html(f"""
 <div class="mx-top">{lockup_html("mx-rise-home", "21px")}
-  <div class="meta"><span><i class="mx-dot"></i>Offline · 0 bytes sent</span><span>v{__version__}</span></div></div>
+  <div class="meta"><span><i class="mx-dot"></i>Offline AI · nothing about you is sent</span><span>v{__version__}</span></div></div>
 <div class="mx-hello"><h1>{escape(greeting(now, name))}</h1>
   <p>maxio sits at the centre of your PC. Every app is linked to it. Open one to start.</p></div>
 <div class="mx-lab dim" style="left:1290px;top:516px">On-chain guard<small>Release 2</small></div>
 <div class="mx-lab dim" style="left:150px;top:516px">Earn mode<small>Later</small></div>
-<div class="mx-lab dim" style="left:760px;top:150px;margin-left:0;text-align:left">Trading desk<small>Release 1</small></div>
 <div class="mx-lab dim row" style="left:720px;top:804px">Creative studio<small>Release 2</small></div>
 <a class="mx-hit" href="/score" style="left:380px;top:470px" aria-label="Open PC Score"></a>
 <a class="mx-hit" href="/ai" style="left:1060px;top:470px" aria-label="Open Private AI"></a>
@@ -328,6 +330,10 @@ def home_page() -> None:
   <small>{escape(score_label(latest, now))}</small></a>""", sanitize=False)
             ui.html(f"""<a class="mx-lab" href="/ai" style="left:1060px;top:528px">Private AI
   <small>{escape(ai_label(ai_ready, model.label, tps, model.file.size / 1e9))}</small></a>""", sanitize=False)
+            ui.html(f"""<a class="mx-lab" href="/desk" style="left:770px;top:146px;margin-left:0;text-align:left">
+  Trading desk<small>{escape(brief_label(desk_store.latest(), now))}</small></a>
+<a class="mx-hit" href="/desk" style="left:720px;top:166px;width:80px;height:80px;margin:-40px 0 0 -40px"
+   aria-label="Open Trading desk"></a>""", sanitize=False)
             rigbox = ui.html("", sanitize=False)
 
     gpu_name = escape(short_gpu(gpu.name)) if gpu else "No graphics card"
@@ -340,7 +346,23 @@ def home_page() -> None:
     refresh_rig()
     ui.timer(1.0, refresh_rig)
     # Both apps on the X axis are released, so both glow and are linked to the core.
-    ui.timer(0.05, lambda: ui.run_javascript("maxioHome.start({score: true, ai: true});"), once=True)
+    ui.timer(0.05, lambda: ui.run_javascript("maxioHome.start({score: true, ai: true, desk: true});"), once=True)
+
+
+@app.get("/desk/card/{day}")
+def brief_card_route(day: str):
+    """The 1200x675 brief image, rendered to PNG by Edge when the user saves it."""
+    brief = desk_store.get(day) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) else None
+    if not brief:
+        return HTMLResponse("not found", status_code=404)
+    gpu = short_gpu(RIG.main_gpu.name) if RIG.main_gpu else ""
+    return HTMLResponse(brief_card_page(brief, _tokens(), gpu))
+
+
+@app.post("/desk/run")
+def desk_run_route():
+    """Lets the 06:30 task hand the brief to the open window, so only one AI engine uses the GPU."""
+    return {"started": DESK.start()}
 
 
 def run(argv: list[str] | None = None) -> None:
@@ -352,7 +374,11 @@ def run(argv: list[str] | None = None) -> None:
 
     app.add_static_files("/assets", ASSETS)
     app.on_shutdown(AI.stop)  # never leave llama-server running after the window closes
+    start_auto_brief()  # today's morning brief, if the window is open after 06:00 and it is missing
     ui.run(
+        # Only this PC may connect. NiceGUI's default for browser mode is 0.0.0.0, which
+        # would expose chats, PDFs and memory to everyone on the network.
+        host="127.0.0.1",
         title="maxio",
         favicon=ASSETS / "maxio.ico",  # also the native window's icon (SVG isn't accepted there)
         dark=True,

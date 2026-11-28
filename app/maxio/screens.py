@@ -123,7 +123,7 @@ html, body { overflow: hidden; background: var(--ui-void) !important; }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e2445c, #f7801e, #ffd25a); }
 """
 
-NAV = [("score", "PC Score", 134, "/score"), ("ai", "Private AI", 274, "/ai"), ("trading", "Trading desk", 414, None),
+NAV = [("score", "PC Score", 134, "/score"), ("ai", "Private AI", 274, "/ai"), ("trading", "Trading desk", 414, "/desk"),
        ("creative", "Creative studio", 570, None), ("onchain", "On-chain guard", 740, None), ("earn", "Earn mode", 908, None)]
 
 
@@ -149,7 +149,7 @@ def header(active: str):
 def live_html() -> str:
     gpu = RIG.main_gpu
     line = escape(rig_line(TELEMETRY.latest(), gpu.vram_gb if gpu else 0))
-    return f"<div class='live'><span class='num'>{line}</span><span><i class='dot'></i>Offline</span></div>"
+    return f"<div class='live'><span class='num'>{line}</span><span title='The AI runs on this PC. Nothing about you is sent.'><i class='dot'></i>Offline AI</span></div>"
 
 
 def _start_js(active: str) -> str:
@@ -566,3 +566,207 @@ def ai_page() -> None:
 
     ui.timer(0.2, tick)
     ui.timer(0.05, lambda: ui.run_javascript(_start_js("ai")), once=True)
+
+
+# ---- Trading desk: morning brief -------------------------------------------------
+
+DESK_CSS = """
+.dk-main { position: absolute; left: 60px; top: 100px; width: 960px; height: 780px; display: flex; flex-direction: column; }
+.dk-head .t-h1 { margin-top: 10px; }
+.dk-meta { font: 12px var(--ui-mono); color: var(--ui-faint); margin-top: 8px; }
+.dk-over { margin: 18px 0 8px; padding: 0 0 18px 18px; border-bottom: 1px solid var(--ui-line); }
+.dk-over li { font-size: 15px; line-height: 1.6; color: var(--ui-text-2); margin-bottom: 4px; }
+.dk-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 12px; }
+.dk-coin { display: grid; grid-template-columns: 110px 1fr; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--ui-line); }
+.dk-coin:last-child { border-bottom: 0; }
+.dk-sym { font: 600 22px var(--ui-mono); letter-spacing: -0.02em; }
+.dk-name { font-size: 12px; color: var(--ui-muted); margin-top: 2px; }
+.dk-tone { font: 500 12px var(--ui-mono); margin-bottom: 8px; }
+.dk-tone.pos { color: var(--ui-heat-4); } .dk-tone.neg { color: #ff8a9b; } .dk-tone.neu { color: var(--ui-muted); }
+.dk-pts { margin: 0; padding-left: 18px; }
+.dk-pts li { font-size: 14.5px; line-height: 1.6; color: #d6dce6; margin-bottom: 4px; }
+.dk-src { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12px; color: var(--ui-faint); }
+.dk-src a { color: var(--ui-muted); text-decoration: none; cursor: pointer; border-bottom: 1px dotted var(--ui-line-2); }
+.dk-src a:hover { color: var(--ui-text); }
+.dk-side { position: absolute; left: 1070px; top: 200px; width: 334px; display: flex; flex-direction: column; gap: 26px; }
+.dk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.dk-chip { font: 500 12px var(--ui-mono); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--ui-line-2);
+  color: var(--ui-muted); cursor: pointer; user-select: none; }
+.dk-chip.on { border-color: var(--ui-accent); color: var(--ui-text); background: rgba(247,128,30,.08); }
+.dk-empty { margin-top: 10px; max-width: 520px; color: var(--ui-muted); font-size: 14px; line-height: 1.6; }
+.dk-switch .q-toggle__label { font-size: 14px; color: var(--ui-text-2); }
+"""
+TONE_CLASS = {-2: "neg", -1: "neg", 0: "neu", 1: "pos", 2: "pos"}
+
+
+def _open_external(url: str) -> None:
+    """Sources open in the user's own browser, never inside the app."""
+    import webbrowser
+    if url.startswith("https://"):
+        webbrowser.open(url)
+
+
+@ui.page("/desk")
+def desk_page() -> None:
+    from .desk import store as desk_store
+    from .desk.brief import TONE_WORDS
+    from .desk.card import long_date
+    from .desk.coins import COINS, MAX_COINS
+    from .desk.feeds import FEEDS
+    from .state import DESK
+
+    head()
+    ui.add_head_html(f"<style>{DESK_CSS}</style>")
+    TELEMETRY.start()
+    with ui.element("div").classes("mx-shell"):
+        with ui.element("div").classes("mx-stage"):
+            ui.html("<canvas id='mx-art' class='art' aria-hidden='true'></canvas>", sanitize=False)
+            live = header("trading")
+            with ui.element("div").classes("dk-main"):
+                top = ui.html("", sanitize=False).classes("dk-head")
+                coins_box = ui.element("div").classes("dk-list")
+            with ui.element("div").classes("dk-side"):
+                with ui.row().classes("justify-end gap-[10px] w-full no-wrap"):
+                    save_btn = ui.button("Save image", color=None).props("flat no-caps").classes("mxq ghost")
+                    run_btn = ui.button("Make it now", color=None).props("flat no-caps").classes("mxq hot")
+                status = ui.html("", sanitize=False).style("font-size:12px;color:var(--ui-muted);text-align:right;"
+                                                          "margin-top:-14px;word-break:break-all;min-height:16px")
+                with ui.element("div"):
+                    ui.html(f"<div class='t-label'>Coins · up to {MAX_COINS}</div>", sanitize=False)
+                    chips = ui.element("div").classes("dk-chips")
+                with ui.element("div"):
+                    ui.html("<div class='t-label' style='margin-bottom:6px'>Every morning</div>", sanitize=False)
+                    auto = ui.switch(f"Make it at {desk_store.TASK_TIME}, even when maxio is closed",
+                                     value=desk_store.task_enabled()).props("color=orange-8 dense").classes("dk-switch")
+                    ui.html("<div style='font-size:12px;color:var(--ui-faint);line-height:1.5;margin-top:6px'>"
+                            "Needs the PC to be on. If maxio is open after 06:00, it makes the brief by itself."
+                            "</div>", sanitize=False)
+                ui.html("<div><div class='t-label' style='margin-bottom:6px'>Sources</div>"
+                        f"<div style='font-size:13px;color:var(--ui-text-2);line-height:1.7'>{escape(', '.join(FEEDS))}"
+                        "</div><div style='font-size:12px;color:var(--ui-faint);line-height:1.5;margin-top:6px'>"
+                        "Official RSS feeds. Only public headlines are downloaded; nothing about you is sent. "
+                        "The summary is written by the AI on this PC.</div></div>", sanitize=False)
+                ui.html("<div style='font-size:12px;color:var(--ui-faint);line-height:1.5'>News tone describes the "
+                        "news, not the price. Not financial advice: maxio explains, it never tells you to buy or "
+                        "sell.</div>", sanitize=False)
+
+    shown = {"key": None}
+
+    def render_chips() -> None:
+        chosen = desk_store.coins()
+        chips.clear()
+        with chips:
+            for sym in COINS:
+                chip = ui.label(sym).classes("dk-chip" + (" on" if sym in chosen else ""))
+                chip.on("click", lambda _, s=sym: toggle_coin(s))
+
+    def toggle_coin(sym: str) -> None:
+        chosen = desk_store.coins()
+        if sym in chosen:
+            if len(chosen) > 1:
+                chosen.remove(sym)
+        elif len(chosen) < MAX_COINS:
+            chosen.append(sym)
+        else:
+            ui.notify(f"Up to {MAX_COINS} coins. Remove one first.")
+            return
+        desk_store.set_coins(chosen)
+        render_chips()
+        status.set_content("Saved. The next brief follows these coins.")
+
+    def render() -> None:
+        brief = desk_store.latest()
+        now = datetime.now().astimezone()
+        if DESK.busy:
+            head_html = (f"<div class='t-label'>Morning brief</div><div class='t-h1'>Writing today's brief…</div>"
+                         f"<div class='dk-meta' style='color:var(--ui-accent)'>{escape(DESK.phase)}</div>"
+                         f"<div class='sc-progress'><i style='width:{DESK.progress * 100:.0f}%'></i></div>")
+        elif brief:
+            made = stamp(brief["generated_at"], now)
+            over = "".join(f"<li>{escape(p)}</li>" for p in brief.get("overview", []))
+            failed = (f" · could not reach {escape(', '.join(brief['sources_failed']))}"
+                      if brief.get("sources_failed") else "")
+            model_name = escape(brief.get("model") or "the local AI")
+            head_html = (f"<div class='t-label'>Morning brief · {escape(long_date(brief['date']))}</div>"
+                         f"<div class='t-h1'>What happened in the last 24 hours</div>"
+                         f"<div class='dk-meta'>{brief.get('headlines', 0)} headlines · written on this PC by "
+                         f"{model_name} in {brief.get('seconds', 0):.0f} s · {escape(made)}{failed}</div>"
+                         + (f"<ul class='dk-over'>{over}</ul>" if over else ""))
+        else:
+            head_html = ("<div class='t-label'>Morning brief</div><div class='t-h1'>No brief yet</div>"
+                         "<div class='dk-empty'>Every morning maxio reads the crypto news of the last 24 hours "
+                         "from official feeds, and the AI on this PC writes a short brief on your coins. Press "
+                         "<b>Make it now</b> for the first one.</div>")
+        if DESK.error:
+            head_html += f"<div class='warn' style='font-size:13px;margin-top:10px'>{escape(DESK.error)}</div>"
+        top.set_content(head_html)
+
+        coins_box.clear()
+        if brief and not DESK.busy:
+            with coins_box:
+                for c in brief["coins"]:
+                    with ui.element("div").classes("dk-coin"):
+                        ui.html(f"<div><div class='dk-sym'>{escape(c['symbol'])}</div>"
+                                f"<div class='dk-name'>{escape(c['name'])}</div></div>", sanitize=False)
+                        with ui.element("div"):
+                            points = "".join(f"<li>{escape(p)}</li>" for p in c["points"])
+                            ui.html(f"<div class='dk-tone {TONE_CLASS[c['tone']]}'>News tone {c['tone']:+d} · "
+                                    f"{TONE_WORDS[c['tone']]}</div><ul class='dk-pts'>{points}</ul>", sanitize=False)
+                            if c["sources"]:
+                                with ui.element("div").classes("dk-src"):
+                                    for s in c["sources"][:4]:
+                                        link = ui.link(s["source"]).props(f'title="{escape(s["title"])}"')
+                                        link.on("click.prevent", lambda _, u=s["link"]: _open_external(u))
+        today = now.date().isoformat()
+        run_btn.set_text("Writing…" if DESK.busy else
+                         ("Make it again" if brief and brief["date"] == today else "Make it now"))
+        run_btn.set_enabled(not DESK.busy)
+        save_btn.set_visibility(brief is not None and not DESK.busy)
+
+    async def save_image() -> None:
+        brief = desk_store.latest()
+        if not brief:
+            return
+        out = pictures_dir() / f"maxio-brief-{brief['date']}.png"
+        save_btn.set_enabled(False)
+        status.set_content("Saving…")
+        try:
+            await ng_run.io_bound(export_png, f"http://127.0.0.1:{PORT['value']}/desk/card/{brief['date']}", out)
+        except Exception as exc:
+            status.set_content(f"<span class='warn'>{escape(str(exc))}</span>")
+            return
+        finally:
+            save_btn.set_enabled(True)
+        status.set_content(f"Saved to {escape(str(out))}")
+        if sys.platform == "win32":
+            os.startfile(out.parent)
+
+    def on_auto(e) -> None:
+        err = desk_store.enable_task() if e.value else desk_store.disable_task()
+        if err:
+            status.set_content(f"<span class='warn'>{escape(err)}</span>")
+            auto.set_value(desk_store.task_enabled())
+        else:
+            status.set_content(f"Every morning at {desk_store.TASK_TIME}: on" if e.value else "Every morning: off")
+
+    def start_brief() -> None:
+        DESK.start()
+        render()
+
+    run_btn.on_click(start_brief)
+    save_btn.on_click(save_image)
+    auto.on_value_change(on_auto)
+    render_chips()
+
+    def tick() -> None:
+        live.set_content(live_html())
+        latest = desk_store.latest()
+        key = ((latest or {}).get("generated_at"), DESK.busy, DESK.phase if DESK.busy else "",
+               round(DESK.progress, 2) if DESK.busy else 0, DESK.error)
+        if key != shown["key"]:
+            shown["key"] = key
+            render()
+
+    tick()
+    ui.timer(0.5, tick)
+    ui.timer(0.05, lambda: ui.run_javascript(_start_js("trading")), once=True)
