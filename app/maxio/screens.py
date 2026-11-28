@@ -21,6 +21,7 @@ from .ai.catalog import pick_model
 from .ai.context import est_tokens
 from .ai.server import installed
 from .home import chat_groups, delta_label, rig_line, short_cpu, short_gpu, stamp
+from .score import share
 from .score import store as score_store
 from .score.bench import Measurements
 from .score.card import export_png, pictures_dir
@@ -66,6 +67,13 @@ html, body { overflow: hidden; background: var(--ui-void) !important; }
   font-size: 14px; }
 .sc-row:last-child { border-bottom: 0; }
 .sc-row span:first-child { color: var(--ui-text-2); }
+.sc-link { font-size: 13px; color: var(--ui-accent); cursor: pointer; }
+.sc-link:hover { color: var(--ui-text); }
+.sc-dialog { background: var(--ui-panel) !important; border: 1px solid var(--ui-line-2); border-radius: 16px !important;
+  width: 520px; max-width: 520px !important; padding: 24px !important; color: var(--ui-text); gap: 12px !important; }
+.sc-dialog > .nicegui-html { width: 100%; }
+.sc-name { width: 100%; border: 1px solid var(--ui-line-2); background: var(--ui-raise); border-radius: 12px; padding: 2px 12px; }
+.sc-name .q-field__native { color: var(--ui-text) !important; font: 14px var(--ui-font); }
 .sc-progress { width: 420px; height: 2px; background: var(--ui-line); margin-top: 18px; border-radius: 2px; overflow: hidden; }
 .sc-progress i { display: block; height: 100%; background: linear-gradient(90deg, #e2445c, #f7801e, #ffd25a); }
 .ok { color: var(--ui-ok); } .warn { color: var(--ui-warn); } .muted { color: var(--ui-muted); } .faint { color: var(--ui-faint); }
@@ -185,6 +193,19 @@ def score_page() -> None:
                                                          "margin-top:-18px;word-break:break-all")
                 fits = ui.html("", sanitize=False)
                 history = ui.html("", sanitize=False)
+                with ui.row().classes("gap-[18px] no-wrap").style("margin-top:-14px") as board_links:
+                    share_link = ui.label("Share this score").classes("sc-link")
+                    top_link = ui.label("Top rigs this week").classes("sc-link")
+
+    # The leaderboard is opt-in: this dialog shows the whole message before anything is sent.
+    with ui.dialog() as board_dialog, ui.card().classes("sc-dialog"):
+        board_body = ui.html("", sanitize=False)
+        board_name = ui.input(placeholder="Display name (optional)").props("borderless dense maxlength=24") \
+            .classes("sc-name")
+        board_msg = ui.html("", sanitize=False).style("font-size:13px;min-height:18px")
+        with ui.row().classes("justify-end gap-[10px] w-full no-wrap"):
+            board_close = ui.button("Close", color=None).props("flat no-caps").classes("mxq ghost")
+            board_send = ui.button("Share score", color=None).props("flat no-caps").classes("mxq hot")
 
     shown = {"key": None}
 
@@ -256,6 +277,67 @@ def score_page() -> None:
         run_btn.set_text("Running…" if SCORE.busy else ("Run again" if latest else "Run PC Score"))
         run_btn.set_enabled(not SCORE.busy)
         save_btn.set_visibility(latest is not None and not SCORE.busy)
+        board_links.set_visibility(share.enabled())
+        share_link.set_visibility(latest is not None and not latest.get("partial") and not SCORE.busy)
+
+    def top_html(rigs: list[dict]) -> str:
+        if not rigs:
+            return "<div class='faint' style='font-size:13px;padding:10px 0'>No rigs shared this week yet.</div>"
+        return "".join(
+            f"<div class='sc-row'><span><span class='num faint'>{r['rank']:>2}</span>&nbsp;&nbsp;{escape(r['name'])}"
+            f"<span class='faint'> · {escape(short_gpu(r['gpu']))}</span></span>"
+            f"<span class='num'>{r['score']:,}</span></div>" for r in rigs)
+
+    async def open_board(sharing: bool) -> None:
+        latest = score_store.latest()
+        board_msg.set_content("")
+        board_name.set_visibility(sharing)
+        board_send.set_visibility(sharing)
+        if sharing and latest:
+            p = share.payload(latest)
+            rows = [("Score", f"{p['score']:,} (formula v{p['formula']}, maxio {p['app']})"),
+                    ("Parts", f"GPU AI {p['parts']['gpu_ai']:,} · processor {p['parts']['cpu']:,} · "
+                              f"memory {p['parts']['memory']:,}"),
+                    ("Graphics card", f"{p['gpu']} · {p['vram_gb']} GB"), ("Processor", p["cpu"]),
+                    ("Memory", f"{p['ram_gb']} GB RAM")]
+            body = "".join(f"<div class='sc-row'><span>{k}</span><span style='text-align:right'>{escape(v)}</span>"
+                           "</div>" for k, v in rows)
+            board_body.set_content(
+                "<div class='t-label'>Share with the public leaderboard</div>"
+                "<div style='font-size:13px;color:var(--ui-muted);line-height:1.55;margin:8px 0 6px'>This is "
+                "everything that is sent, plus the name below if you type one. No account, nothing else about "
+                f"you or this PC. Scores are public.</div>{body}")
+        else:
+            board_body.set_content("<div class='t-label'>Top rigs this week</div><div class='faint' "
+                                   "style='font-size:13px;padding:10px 0'>Loading…</div>")
+        board_dialog.open()
+        if not sharing:
+            try:
+                rigs = await ng_run.io_bound(share.top, 7, 10)
+                board_body.set_content(f"<div class='t-label'>Top rigs this week</div>{top_html(rigs)}"
+                                       "<div class='sc-note' style='position:static;width:auto;margin-top:10px'>"
+                                       "Shared by maxio users. Scores are self-reported.</div>")
+            except share.ShareError as exc:
+                board_body.set_content(f"<div class='t-label'>Top rigs this week</div>"
+                                       f"<div class='warn' style='font-size:13px;padding:10px 0'>{escape(str(exc))}</div>")
+
+    async def send_score() -> None:
+        latest = score_store.latest()
+        if not latest:
+            return
+        board_send.set_enabled(False)
+        try:
+            result = await ng_run.io_bound(share.share, latest, board_name.value or "")
+        except share.ShareError as exc:
+            board_msg.set_content(f"<span class='warn'>{escape(str(exc))}</span>")
+            return
+        finally:
+            board_send.set_enabled(True)
+        board_send.set_visibility(False)
+        board_name.set_visibility(False)
+        rank, total = result.get("rank_this_week"), result.get("rigs_this_week")
+        board_msg.set_content(f"<span class='ok'>Shared. Your rig is number {rank} of {total} this week.</span>"
+                              if rank else "<span class='ok'>Shared.</span>")
 
     async def save_card() -> None:
         latest = score_store.latest()
@@ -281,6 +363,10 @@ def score_page() -> None:
 
     run_btn.on_click(start_run)
     save_btn.on_click(save_card)
+    share_link.on("click", lambda: open_board(True))
+    top_link.on("click", lambda: open_board(False))
+    board_send.on_click(send_score)
+    board_close.on_click(board_dialog.close)
 
     def tick() -> None:
         live.set_content(live_html())
