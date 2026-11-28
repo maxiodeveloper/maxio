@@ -68,7 +68,7 @@ Milestones done:
   bottom, caption bar, subtitle) turn a picture into a meme. The chat model leaves the GPU while
   a picture is painted and returns on the next question.
 
-- **The pet** (how the installed app starts since 0.8.0; `--window` opens the classic window):
+- **The pet** (how the installed app starts since 0.8.0; `--window` opens the classic window). Drag the idle core to move it; it stays where it is put. Without its AI model it says so and offers the download. A scanned PDF is read page by page with the vision model (first 6 pages):
   `python -m maxio --pet` runs maxio as a light core living on the desktop
   instead of an app window. Idle, a small 3D core (WebGL points, beating like a heart) sits bottom
   right in a frameless, see-through, always-on-top window. Ctrl + Space, a click or the tray icon

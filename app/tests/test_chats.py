@@ -82,7 +82,7 @@ def test_pdf_extract_chunk_and_store(store):
 def test_pdf_errors_are_readable():
     with pytest.raises(ValueError, match="Could not read"):
         pdf.extract_pages(b"not a pdf at all")
-    with pytest.raises(ValueError, match="No text"):
+    with pytest.raises(pdf.ScannedPdf, match="no text"):
         pdf.extract_pages(make_pdf([""]))
 
 

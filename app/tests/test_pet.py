@@ -31,7 +31,8 @@ def test_page_is_bare_and_lists_the_apps():
 def test_state_reports_idle_engine(monkeypatch):
     s = page.state()
     assert set(s) == {"ready", "stage", "busy", "working", "phase", "gpu", "partial", "turn", "error", "failed",
-                      "image", "tps", "news", "call"}
+                      "image", "tps", "news", "call", "fetching", "pct", "need_gb",
+                      "setup_error"}
     assert 0.0 <= s["gpu"] <= 1.0
     assert s["busy"] is False and s["working"] is False and s["partial"] == ""
 
@@ -213,3 +214,46 @@ def test_voice_fetches_its_model_before_opening_the_microphone(monkeypatch):
     monkeypatch.setattr(voice, "record", lambda: (_ for _ in ()).throw(AssertionError("microphone opened")))
     reply = voice.listen()
     assert reply["ok"] is False and "voice model" in reply["error"]
+
+
+def _picture_pdf() -> bytes:
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+    page = Image.new("RGB", (850, 1100), "white")
+    ImageDraw.Draw(page).text((80, 80), "INVOICE 1042  Total due: 1,250.00 USD", fill="black")
+    buf = BytesIO()
+    page.save(buf, "PDF")
+    return buf.getvalue()
+
+
+def test_a_scanned_pdf_is_told_apart_and_turned_into_pictures():
+    import pytest
+
+    from maxio.ai import pdf
+    data = _picture_pdf()
+    with pytest.raises(pdf.ScannedPdf):
+        pdf.extract_pages(data)
+    pictures, total = pdf.render_pages(data)
+    assert total == 1 and len(pictures) == 1 and pictures[0][:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_the_pet_can_start_the_model_download(monkeypatch):
+    from maxio.pet import apps
+    started = []
+    monkeypatch.setattr(apps.AI, "start", lambda: started.append(True))
+    assert apps.do("ai.setup", 1) == {"ok": True} and started == [True]
+
+
+def test_the_idle_core_stays_where_it_was_dragged_but_inside_the_screen(tmp_path, monkeypatch):
+    from maxio.ai import download
+    monkeypatch.setattr(download, "data_dir", lambda: tmp_path)
+    work = shell.Rect(0, 0, 1920, 1032)
+    assert shell.idle_rect(work, (300, 400)) == shell.Rect(300, 400, shell.IDLE_SIZE, shell.IDLE_SIZE)
+    assert shell.idle_rect(work, (5000, -90)) == shell.Rect(1920 - shell.IDLE_SIZE, 0, shell.IDLE_SIZE, shell.IDLE_SIZE)
+    assert shell.idle_spot(work, (300, 400)) == {"cx": 400.0, "cy": 500.0}
+    assert shell.load_spot() is None
+    shell.save_spot((300, 400))
+    assert shell.load_spot() == (300, 400)
+    shell.save_spot(None)
+    assert shell.load_spot() is None

@@ -42,6 +42,10 @@ INTENT_PROMPT = ("A user attached a document and wrote the message below (it may
                  "specific question about part of it? Answer with one word: yes or no.\n\nMessage: {question}")
 
 
+SCAN_PROMPT = ("Transcribe all the text on this page exactly as written, in reading order. "
+               "Keep tables as lines of text. Output only the text of the page, nothing else.")
+
+
 @dataclass
 class Snapshot:
     stage: str = "idle"  # idle, engine, model, starting, ready, error
@@ -203,6 +207,45 @@ class AiService:
             if self._server is None:  # nothing running: let the Private AI screen set up again
                 self._set(stage="idle")
             self._set(busy=False, phase="", error=f"Chart reading failed: {exc}", turn=self.snapshot().turn + 1)
+
+    # ---- scanned PDFs ---------------------------------------------------------
+    def read_scan(self, chat_id: int, name: str, pictures: list[bytes], question: str) -> bool:
+        """Read page pictures with the vision model, attach the text to the chat, then answer ``question``."""
+        with self._lock:
+            if self._snap.stage not in ("ready", "idle", "error") or self._snap.busy or not pictures:
+                return False
+            if self._snap.stage != "ready":
+                self._snap.stage = "starting"
+            self._snap.busy, self._snap.partial, self._snap.chat_id = True, "", chat_id
+            self._snap.task, self._snap.phase, self._snap.error = "chat", "Opening the scan", ""
+            self._snap.new_memories = []
+        threading.Thread(target=self._scan, args=(chat_id, name, pictures, question), daemon=True).start()
+        return True
+
+    def _scan(self, chat_id: int, name: str, pictures: list[bytes], question: str) -> None:
+        import base64
+
+        from . import pdf
+        try:
+            server = self._ensure(self.vision_model)
+            pages = []
+            for number, png in enumerate(pictures, start=1):
+                self._set(phase=f"Reading page {number} of {len(pictures)}")
+                image = {"type": "image_url",
+                         "image_url": {"url": "data:image/png;base64," + base64.b64encode(png).decode()}}
+                text = server.chat([{"role": "user", "content": [image, {"type": "text", "text": SCAN_PROMPT}]}],
+                                   max_tokens=1500, temperature=0).text
+                pages.append(" ".join(text.split()))
+            if not any(pages):
+                raise ValueError("no text could be read from the pages")
+            self.store.add_document(chat_id, name, len(pages), pdf.chunk_pages(pages))
+            self.store.add_message(chat_id, "user", question)
+        except Exception as exc:
+            if self._server is None:
+                self._set(stage="idle")
+            self._set(busy=False, phase="", error=f"Reading the scan failed: {exc}", turn=self.snapshot().turn + 1)
+            return
+        self._answer(chat_id, question)  # switches back to the chat model and finishes the turn
 
     # ---- answering ------------------------------------------------------------
     def ask(self, chat_id: int, question: str) -> bool:

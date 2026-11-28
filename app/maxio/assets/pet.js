@@ -345,12 +345,37 @@
     phaseEl.textContent = 'Ctrl + Space calls me and sends me back. Esc sends me back too.';
   }
 
+  const setupEl = document.getElementById('setup');
+  function showSetup(s) {               // the AI model: say what is missing, offer it, show the download
+    let kind = 'none', html = '';
+    if (s.fetching) {
+      kind = 'fetching';
+      html = (s.stage === 'engine' ? 'Getting my AI engine first, the model comes next.' :
+        'Downloading my AI model: ' + s.pct + '%.') + ' You can send me back, I keep going.';
+    } else if (!s.ready) {
+      kind = 'need' + (s.setup_error ? 'err' : '');
+      html = (s.setup_error ? 'The download stopped (' + s.setup_error + '). ' : '') +
+        'I need my AI model before I can answer: about ' + s.need_gb + ' GB, downloaded once. After that ' +
+        'everything runs on this PC. <span class="get">Download now</span>';
+    }
+    if (live.setup === 'fetching' && kind === 'none') phaseEl.textContent = 'My AI model is ready. Ask anything.';
+    if (kind !== live.setup || kind === 'fetching') setupEl.innerHTML = html;
+    setupEl.style.display = kind === 'none' ? 'none' : 'block';
+    live.setup = kind;
+  }
+  setupEl.addEventListener('click', async e => {
+    if (!e.target.classList.contains('get')) return;
+    setupEl.textContent = 'Starting the download…';
+    await post('/pet/do', { id: 'ai.setup' });
+  });
+
   let pollTimer = 0;
   async function poll() {
     clearTimeout(pollTimer);
     try {
       const s = await (await fetch('/pet/state', { cache: 'no-store' })).json();
       live.working = s.working; live.gpu = s.gpu || 0; live.news = !!s.news;
+      showSetup(s);
       if (live.call != null && s.call !== live.call && view.mode === 'idle') summon();   // started again: come out
       live.call = s.call;
       if (live.painting && !s.working) {                                   // painting has stopped
@@ -384,9 +409,15 @@
     if (app.path) el.addEventListener('click', () => openPanel(app.key));
     ring.insertBefore(el, askBox);
   }
+  canvas.addEventListener('mousedown', async e => {     // idle: drag it somewhere else, or click to call it
+    if (view.mode !== 'idle' || e.button !== 0 || !shell()) return;
+    const moved = await shell().drag();
+    if (!moved && view.mode === 'idle') summon();
+  });
   canvas.addEventListener('click', e => {
     const near = Math.hypot(e.clientX - view.x, e.clientY - view.y) < view.r * 1.15;
-    if (view.mode === 'idle') summon(); else if (near) input.focus(); else dismiss();
+    if (view.mode === 'idle') { if (!shell()) summon(); }   // with a shell, mousedown above decides
+    else if (near) input.focus(); else dismiss();
   });
   canvas.addEventListener('mousemove', e => { live.hover = Math.hypot(e.clientX - view.x, e.clientY - view.y) < view.r * 1.4; });
   canvas.addEventListener('mouseleave', () => { live.hover = false; });

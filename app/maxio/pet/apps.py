@@ -90,7 +90,7 @@ def studio_panel() -> dict:
 
 def ai_panel() -> dict:
     text = ("Ask below. I remember what you tell me across chats." if installed(AI.vram_gb) else
-            "Private AI needs its model first: open Details once to download it.")
+            "I need my AI model first. Choose Download now under the ask line.")
     return {"title": "Private AI", "big": "", "text": text,
             "actions": [{"id": "ai.pdf", "label": "Read a PDF", "pick": "pdf"}, {"id": "open:/ai", "label": "Details"}]}
 
@@ -152,6 +152,9 @@ def _busy_elsewhere() -> str:
 
 def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
     """Run one action. Returns {"ok", "error"?, "turn"? (an answer is coming), "wait"?}."""
+    if action == "ai.setup":  # download the AI model (once) and start the engine
+        AI.start()
+        return {"ok": True}
     if action == "score.run":
         return {"ok": True} if SCORE.start() else {"ok": False, "error": "A measurement is already running."}
     if action == "desk.run":
@@ -193,9 +196,11 @@ def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
         if file.stat().st_size > MAX_PDF_BYTES:
             return {"ok": False, "error": "That PDF is larger than 60 MB."}
         if not installed(AI.vram_gb):
-            return {"ok": False, "error": "Private AI is not set up yet. Open Private AI once to download its model."}
+            return {"ok": False, "error": "I need my AI model first. Call me and choose Download now."}
         try:
             pages = pdf.extract_pages(file.read_bytes())
+        except pdf.ScannedPdf:
+            return read_scan(file, pet_chat)
         except ValueError as exc:
             return {"ok": False, "error": f"{file.name}: {exc}"}
         AI.start()
@@ -205,6 +210,25 @@ def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
             return {"ok": True, "turn": turn}
         return {"ok": False, "error": "The PDF is attached. Ask about it in a few seconds, when the AI is awake."}
     return {"ok": False, "error": "Unknown action."}
+
+
+def read_scan(file: Path, pet_chat: int) -> dict:
+    """A PDF made of pictures: the vision model reads its first pages, then the AI sums it up."""
+    if not AI.vision_ready():
+        AI.install_vision()
+        return {"ok": False, "error": "This PDF is a scan. I am fetching the model that reads pictures (about "
+                                      "3 GB, once). Drop it again in a few minutes."}
+    try:
+        pictures, total = pdf.render_pages(file.read_bytes())
+    except ValueError as exc:
+        return {"ok": False, "error": f"{file.name}: {exc}"}
+    turn = AI.snapshot().turn
+    asked = f"Summarize {file.name}."
+    if total > len(pictures):
+        asked += f" (Only the first {len(pictures)} of its {total} pages were read.)"
+    if not AI.read_scan(pet_chat, file.name, pictures, asked):
+        return {"ok": False, "error": _busy_elsewhere() or "The AI is waking up. Drop it again in a few seconds."}
+    return {"ok": True, "turn": turn}
 
 
 def read_chart(data: bytes, question: str = "") -> dict:

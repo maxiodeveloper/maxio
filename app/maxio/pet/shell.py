@@ -40,14 +40,43 @@ class Rect:
     h: int
 
 
-def idle_rect(work: Rect) -> Rect:
-    """Where the idle window sits: bottom right of the work area (above the taskbar)."""
-    return Rect(work.x + work.w - IDLE_SIZE - MARGIN, work.y + work.h - IDLE_SIZE - MARGIN, IDLE_SIZE, IDLE_SIZE)
+def idle_rect(work: Rect, spot: tuple[int, int] | None = None) -> Rect:
+    """Where the idle window sits: bottom right of the work area (above the taskbar), or where the
+    user dragged it, kept inside the work area."""
+    if spot is None:
+        return Rect(work.x + work.w - IDLE_SIZE - MARGIN, work.y + work.h - IDLE_SIZE - MARGIN, IDLE_SIZE, IDLE_SIZE)
+    x = min(max(spot[0], work.x), work.x + work.w - IDLE_SIZE)
+    y = min(max(spot[1], work.y), work.y + work.h - IDLE_SIZE)
+    return Rect(x, y, IDLE_SIZE, IDLE_SIZE)
 
 
-def idle_spot(work: Rect) -> dict:
+def _spot_file():
+    from ..ai import download
+    return download.data_dir() / "pet-spot.json"
+
+
+def load_spot() -> tuple[int, int] | None:
+    """Where the user last left the idle core, if they ever moved it."""
+    try:
+        data = json.loads(_spot_file().read_text(encoding="utf-8"))
+        return int(data["x"]), int(data["y"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def save_spot(spot: tuple[int, int] | None) -> None:
+    try:
+        if spot is None:
+            _spot_file().unlink(missing_ok=True)
+        else:
+            _spot_file().write_text(json.dumps({"x": spot[0], "y": spot[1]}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def idle_spot(work: Rect, spot: tuple[int, int] | None = None) -> dict:
     """The idle core's centre in the coordinates of the expanded window: the core flies from and to it."""
-    r = idle_rect(work)
+    r = idle_rect(work, spot)
     return {"cx": r.x - work.x + r.w / 2, "cy": r.y - work.y + r.h / 2}
 
 
@@ -111,11 +140,11 @@ def call_running_pet(port: int) -> None:
         pass
 
 
-def only_pet() -> object | None:
+def only_pet(port: int = 8765) -> object | None:
     """A named Windows mutex: None when another pet already holds it."""
     kernel32 = ctypes.windll.kernel32
     kernel32.CreateMutexW.restype = ctypes.c_void_p
-    handle = kernel32.CreateMutexW(None, False, "maxio-pet")
+    handle = kernel32.CreateMutexW(None, False, f"maxio-pet-{port}")  # one pet for each port
     if not handle or kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
         return None
     return handle
@@ -141,10 +170,11 @@ class Pet:
         self._port = port
         self._work = work_area()
         self._hwnd = 0
+        self._spot = load_spot()  # where the user dragged the idle core, if anywhere
         self._introduce = introduce
         self._open = False  # called and covering the screen
         self._away = False  # hidden because a fullscreen app has the screen
-        spot = idle_rect(self._work)
+        spot = idle_rect(self._work, self._spot)
         self._window = webview.create_window(
             "maxio", url=f"http://127.0.0.1:{port}/pet", width=spot.w, height=spot.h, x=spot.x, y=spot.y,
             frameless=True, transparent=True, on_top=True, easy_drag=False, resizable=False, shadow=False,
@@ -210,10 +240,44 @@ class Pet:
         self._window.move(self._work.x, self._work.y)
         self._window.resize(self._work.w, self._work.h)
         self._focus()
-        return idle_spot(self._work)
+        return idle_spot(self._work, self._spot)
 
     def idle_spot(self) -> dict:
-        return idle_spot(self._work)
+        return idle_spot(self._work, self._spot)
+
+    def drag(self) -> bool:
+        """The mouse went down on the idle core: follow it until the button is released. Returns
+        False when it never really moved (a click, which calls the pet instead)."""
+        if self._open or not self._hwnd:
+            return False
+        user32 = ctypes.windll.user32
+        point, rect = wintypes.POINT(), wintypes.RECT()
+        user32.GetCursorPos(ctypes.byref(point))
+        user32.GetWindowRect(ctypes.c_void_p(self._hwnd), ctypes.byref(rect))
+        start, origin, moved, where = (point.x, point.y), (rect.left, rect.top), False, None
+        work = work_area()
+        while user32.GetAsyncKeyState(0x01) & 0x8000:  # left button still down
+            user32.GetCursorPos(ctypes.byref(point))
+            dx, dy = point.x - start[0], point.y - start[1]
+            if not moved and abs(dx) + abs(dy) < 6:
+                time.sleep(0.01)
+                continue
+            moved = True
+            spot = idle_rect(work, (origin[0] + dx, origin[1] + dy))
+            where = (spot.x, spot.y)
+            user32.SetWindowPos(ctypes.c_void_p(self._hwnd), None, spot.x, spot.y, 0, 0, 0x0001 | 0x0004 | 0x0010)
+            time.sleep(1 / 120)
+        if moved and where:
+            self._work, self._spot = work, where
+            save_spot(where)
+        return moved
+
+    def _home(self) -> None:
+        """Back to the bottom right corner (tray menu)."""
+        self._spot = None
+        save_spot(None)
+        if not self._open:
+            self.collapse()
 
     def _remember_screen(self) -> None:
         """Hand the server what is on screen right now, so "read this chart" can look at it.
@@ -238,7 +302,7 @@ class Pet:
         threading.Thread(target=send, daemon=True, name="pet-screen").start()
 
     def collapse(self) -> bool:
-        spot = idle_rect(self._work)
+        spot = idle_rect(self._work, self._spot)
         self._window.resize(spot.w, spot.h)
         self._window.move(spot.x, spot.y)
         self._open = False
@@ -305,6 +369,7 @@ def start_tray(pet: Pet):
     image = Image.open(runtime.PACKAGE / "assets" / "maxio.ico")
     menu = pystray.Menu(
         pystray.MenuItem("Call maxio (Ctrl + Space)", lambda: pet._toggle(), default=True),
+        pystray.MenuItem("Put maxio back in its corner", lambda: pet._home()),
         pystray.MenuItem("Open the classic window", lambda: pet.open_app("/")),
         pystray.MenuItem("Quit maxio", lambda: pet._quit()))
     icon = pystray.Icon("maxio", image, "maxio", menu)
@@ -323,7 +388,7 @@ def quit_with_server(pet: Pet, server: subprocess.Popen) -> None:
 
 def run(port: int = 8765) -> None:
     import webview
-    mutex = only_pet()  # kept until this process ends
+    mutex = only_pet(port)  # kept until this process ends
     if mutex is None:
         call_running_pet(port)  # maxio was started twice: the pet that is here comes out
         return

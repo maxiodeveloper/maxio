@@ -1,3 +1,3 @@
 """maxio: one app that unlocks what your PC can do."""
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"

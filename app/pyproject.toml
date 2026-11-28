@@ -1,6 +1,6 @@
 [project]
 name = "maxio"
-version = "0.8.0"
+version = "0.8.1"
 description = "One app that unlocks what your PC can do."
 requires-python = ">=3.12"
 dependencies = [
@@ -8,6 +8,7 @@ dependencies = [
   "pywebview>=5",
   "psutil>=5.9",
   "pypdf>=5",
+  "pypdfium2>=4.30",
   "pillow>=10",
   "pystray>=0.19",
   "sounddevice>=0.5",

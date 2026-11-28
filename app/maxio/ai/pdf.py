@@ -23,8 +23,36 @@ into about what which how why when who""".split())
 _SUMMARY = re.compile(r"\b(summar|tl;?dr|overview|key points|main points|gist|recap)", re.I)
 
 
+SCAN_PAGES = 6  # a scan is read page by page with the vision model, about 20 s each
+SCAN_WIDTH = 1300  # pixels: enough for body text, small enough to stay quick
+
+
+class ScannedPdf(ValueError):
+    """The PDF has no text layer: its pages are pictures."""
+
+
+def render_pages(data: bytes, limit: int = SCAN_PAGES, width: int = SCAN_WIDTH) -> tuple[list[bytes], int]:
+    """The first ``limit`` pages as PNG pictures, and how many pages the PDF has."""
+    import pypdfium2
+
+    try:
+        doc = pypdfium2.PdfDocument(data)
+        total = len(doc)
+        pictures = []
+        for index in range(min(total, limit)):
+            page = doc[index]
+            image = page.render(scale=width / max(page.get_width(), 1)).to_pil().convert("RGB")
+            buf = io.BytesIO()
+            image.save(buf, "PNG")
+            pictures.append(buf.getvalue())
+        doc.close()
+    except Exception as exc:
+        raise ValueError(f"Could not open the pages of this PDF ({exc.__class__.__name__})") from exc
+    return pictures, total
+
+
 def extract_pages(data: bytes) -> list[str]:
-    """Plain text of every page. Raises ValueError for encrypted or image-only PDFs."""
+    """Plain text of every page. Raises ScannedPdf for image-only PDFs, ValueError for unreadable ones."""
     from pypdf import PdfReader
 
     try:
@@ -36,7 +64,8 @@ def extract_pages(data: bytes) -> list[str]:
         raise ValueError(f"Could not read this PDF ({exc.__class__.__name__})") from exc
     pages = [" ".join(t.split()) for t in pages]
     if not any(pages):
-        raise ValueError("No text found. This PDF is probably scanned images, which needs OCR (not supported yet)")
+        raise ScannedPdf("This PDF is scanned pictures with no text in it. Drop it onto the maxio core "
+                         "and it is read with the vision model")
     return pages
 
 

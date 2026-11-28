@@ -14,6 +14,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from nicegui import app
 
+from ..ai.catalog import pick_model
 from ..ai.server import installed
 from ..state import AI, DESK, IMAGES, SCORE, STUDIO, TELEMETRY
 from . import apps, voice
@@ -57,6 +58,10 @@ body.open .ring > * { pointer-events: auto; }
 #ask input::placeholder { color: var(--ui-muted); }
 #ask input:focus { border-bottom-color: var(--ui-accent); }
 #phase { font: 12px var(--ui-mono); color: var(--ui-accent); margin-top: 10px; min-height: 16px; }
+#setup { display: none; margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--ui-text);
+  text-shadow: 0 0 12px rgba(5,7,11,.95); max-width: 520px; }
+#setup .get { color: var(--ui-heat-4); cursor: pointer; font-weight: 600; white-space: nowrap; }
+#setup .get:hover { text-decoration: underline; }
 #mic { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--ui-muted); cursor: pointer;
   text-shadow: 0 0 10px rgba(5,7,11,.95); }
 #mic:hover, #mic.on { color: var(--ui-heat-4); }
@@ -89,6 +94,7 @@ body.open #hint { opacity: 1; transition-delay: .5s; }
 <div class="ring" id="ring">
   <div id="ask"><input id="q" type="text" maxlength="2000" autocomplete="off" spellcheck="false"
        placeholder="Ask anything. It stays on this PC."><div id="phase"></div>
+       <div id="setup"></div>
        <div id="mic" title="The microphone is on only while you speak">Speak · F2</div></div>
   <div id="answer"></div>
 </div>
@@ -125,10 +131,14 @@ def state() -> dict:
     others = [(SCORE.busy, SCORE.phase), (DESK.busy, DESK.phase), (STUDIO.busy, STUDIO.phase),
               (IMAGES.busy, IMAGES.phase)]
     phase = s.phase if s.busy else next((p for busy, p in others if busy), "")
+    fetching = s.stage in ("engine", "model")  # the one-time download of the AI engine and model
+    pct = int(100 * s.done / s.total) if s.total else 0
     load = TELEMETRY.latest()
     failed = SCORE.error or DESK.error or STUDIO.error or IMAGES.error
     return {"ready": installed(AI.vram_gb), "stage": s.stage, "busy": bool(s.busy),
-            "working": bool(s.busy or any(busy for busy, _ in others)), "phase": phase,
+            "working": bool(s.busy or fetching or any(busy for busy, _ in others)), "phase": phase,
+            "fetching": fetching, "pct": pct, "need_gb": round(pick_model(AI.vram_gb).file.size / 1e9, 1),
+            "setup_error": s.error if s.stage == "error" else "",
             # how hard the graphics card is working right now, 0 to 1: the heartbeat follows it
             "gpu": round(min(max((load.gpu_pct if load else 0.0) / 100, 0.0), 1.0), 2),
             "partial": s.partial, "turn": s.turn, "error": s.error, "failed": failed,
@@ -165,8 +175,7 @@ async def pet_ask_route(request: Request) -> JSONResponse:
         before = IMAGES.result_id  # the page shows the picture once this id changes
         return JSONResponse({**apps.do("image", pet_chat(), text=picture), "painting": True, "before": before})
     if not installed(AI.vram_gb):
-        return JSONResponse({"ok": False, "open": "/ai",
-                             "error": "Private AI is not set up yet. Open Private AI once to download its model."})
+        return JSONResponse({"ok": False, "error": "I need my AI model first. Choose Download now below."})
     AI.start()  # does nothing when the engine is already running
     turn = AI.snapshot().turn
     if AI.ask(pet_chat(), question):
