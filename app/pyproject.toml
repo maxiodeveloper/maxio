@@ -8,6 +8,7 @@ dependencies = [
   "pywebview>=5",
   "psutil>=5.9",
   "pypdf>=5",
+  "pillow>=10",
 ]
 
 [project.optional-dependencies]

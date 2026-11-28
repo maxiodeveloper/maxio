@@ -36,6 +36,7 @@ class Model:
     min_vram_gb: float  # weights + 8k context must fit on the card
     params_b: float = 0.0  # billions of parameters; PC Score scales speed by this
     context: int = 8192
+    mmproj: Download | None = None  # vision models: the image encoder llama-server loads beside them
 
 
 MODELS = [
@@ -64,6 +65,56 @@ MODELS = [
         params_b=4.0,
     ),
 ]
+
+
+# Vision models for the chart reader. Chat and vision never sit in VRAM together: the
+# engine swaps models on demand (see service.py). The 8B needs ~6 GB of weights plus
+# context, too tight next to Windows on an 8 GB card, so 8 GB cards get the 4B.
+VISION_MODELS = [
+    Model(
+        id="qwen3-vl-8b",
+        label="Qwen3-VL 8B",
+        file=Download(
+            name="Qwen3VL-8B-Instruct-Q4_K_M.gguf",
+            url="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/resolve/main/Qwen3VL-8B-Instruct-Q4_K_M.gguf",
+            sha256="67d1659bfe71b89d50b45a4ad1a9e5b997e5bb16ce5da66a6a6167abd569e9e2",
+            size=5027784800,
+        ),
+        min_vram_gb=11.5,
+        params_b=8.2,
+        mmproj=Download(
+            name="mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf",
+            url="https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf",
+            sha256="c6ba85508d82f42590e6eb77d5340369ab6fecf107a7561d809523d8aa5f3bfd",
+            size=752289728,
+        ),
+    ),
+    Model(
+        id="qwen3-vl-4b",
+        label="Qwen3-VL 4B",
+        file=Download(
+            name="Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+            url="https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+            sha256="66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a",
+            size=2497281664,
+        ),
+        min_vram_gb=0,
+        params_b=4.0,
+        mmproj=Download(
+            name="mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+            url="https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+            sha256="30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d",
+            size=453974304,
+        ),
+    ),
+]
+
+
+def pick_vision_model(vram_gb: float) -> Model:
+    for m in VISION_MODELS:  # biggest first
+        if vram_gb >= m.min_vram_gb:
+            return m
+    return VISION_MODELS[-1]
 
 
 def pick_model(vram_gb: float) -> Model:

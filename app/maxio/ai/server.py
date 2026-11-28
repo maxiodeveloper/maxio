@@ -101,18 +101,28 @@ def ensure_engine(status: Status | None = None) -> Path:
     return exe
 
 
-def installed(vram_gb: float) -> bool:
-    """True when engine and model are already on disk, so starting needs no download."""
-    model = pick_model(vram_gb)
-    root = data_dir()
-    engine_ok = any((root / "engines" / f"llama-{ENGINE_VERSION}").rglob("llama-server.exe"))
-    marker = root / "models" / (model.file.name + ".ok")
-    return engine_ok and marker.exists() and marker.read_text().strip() == model.file.sha256
+def _on_disk(item) -> bool:
+    marker = data_dir() / "models" / (item.name + ".ok")
+    return marker.exists() and marker.read_text().strip() == item.sha256
+
+
+def installed(vram_gb: float, model: Model | None = None) -> bool:
+    """True when engine and model (and its image encoder, if any) are on disk, so no download is needed."""
+    model = model or pick_model(vram_gb)
+    engine_ok = any((data_dir() / "engines" / f"llama-{ENGINE_VERSION}").rglob("llama-server.exe"))
+    return engine_ok and _on_disk(model.file) and (model.mmproj is None or _on_disk(model.mmproj))
 
 
 def ensure_model(model: Model, status: Status | None = None) -> Path:
-    return fetch(model.file, data_dir() / "models" / model.file.name,
-                 (lambda d, t: status("model", d, t)) if status else None)
+    """Download the model (and a vision model's image encoder) once. Returns the model path."""
+    report = (lambda d, t: status("model", d, t)) if status else None
+    if model.mmproj is not None:
+        fetch(model.mmproj, data_dir() / "models" / model.mmproj.name, report)
+    return fetch(model.file, data_dir() / "models" / model.file.name, report)
+
+
+def mmproj_path(model: Model) -> Path | None:
+    return data_dir() / "models" / model.mmproj.name if model.mmproj else None
 
 
 @dataclass
@@ -125,8 +135,9 @@ class ChatResult:
 
 class LlamaServer:
     def __init__(self, exe: Path, model: Model, model_path: Path, gpu_layers: int = 999,
-                 extra_args: list[str] | None = None):
+                 extra_args: list[str] | None = None, mmproj: Path | None = None):
         self.exe, self.model, self.model_path = exe, model, model_path
+        self.mmproj = mmproj
         self.gpu_layers = gpu_layers
         self.extra_args = list(extra_args or [])
         self.port = _free_port()
@@ -156,6 +167,8 @@ class LlamaServer:
             "-np", "1",
             "--jinja", *self.extra_args,
         ]
+        if self.mmproj is not None:  # vision model: load its image encoder too
+            cmd += ["--mmproj", str(self.mmproj)]
         self.devices = list_devices(self.exe)
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -228,14 +241,14 @@ class LlamaServer:
         self.proc = None
 
 
-def ensure_ready(vram_gb: float, status: Status | None = None) -> LlamaServer:
+def ensure_ready(vram_gb: float, status: Status | None = None, model: Model | None = None) -> LlamaServer:
     """Everything needed for a first answer: engine, model, running server."""
-    model = pick_model(vram_gb)
+    model = model or pick_model(vram_gb)
     exe = ensure_engine(status)
     path = ensure_model(model, status)
     if status:
         status("starting", 0, 0)
-    server = LlamaServer(exe, model, path)
+    server = LlamaServer(exe, model, path, mmproj=mmproj_path(model))
     server.start()
     if status:
         status("ready", 0, 0)

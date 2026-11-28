@@ -1,0 +1,132 @@
+[
+  {
+    "case": "01-uptrend",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 16.0,
+    "tps": 74.9,
+    "answer": "**Chart**: BTCUSDT, 4h Spot; price range from low 57,500 to high 72,500.\n**Swings**: low 57,500, high 61,590, low 59,840, high 65,550, low 63,210, high 69,750, low 67,340, high 72,500.\n**Trend**: strong uptrend, with each swing higher than the prior one in both highs and lows.\n**Pattern**: uptrend (higher highs and higher lows); the last higher low is at 67,340.\n**Levels**: key support at 67,340 (last higher low), resistance at 72,500 (current high).\n**Indicators**: MA 20 visible as a yellow line; volume bar chart below, with no specific indicator values shown.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "02-downtrend",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.4,
+    "tps": 74.9,
+    "answer": "**Chart**: ETHUSDT, 1D Spot; price range from low 3,000 to high 4,250.\n**Swings**: low 3,897, high 4,069, low 3,566, high 3,741, low 3,227, high 3,391, low 3,267, high 3,391, low 3,000.\n**Trend**: downtrend, with clear lower highs and lower lows across the entire chart.\n**Pattern**: downtrend (lower highs and lower lows); key level: last lower high at 3,391.\n**Levels**: key support at 3,000 (recent low), resistance at 4,069 (earliest high); the last swing\u2019s low at 3,000 is the current support.\n**Indicators**: MA 20 is visible as a yellow line, sloping downward, confirming the downtrend. Volume bars are present but do not show clear correlation with price movement.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "03-double-top",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.0,
+    "tps": 74.8,
+    "answer": "**Chart**: SOLUSDT, 4h timeframe. Price range from low 140.0 to high 190.0, with the last close at 160.0.\n**Swings**: low 140.0, high 190.0, low 169.2, high 190.0, low 157.8.\n**Trend**: Overall downtrend after a strong peak, with a clear rejection after the second peak.\n**Pattern**: double top (two peaks at about the same height with a dip between, then a drop). Key levels: tops about 190.0; neckline about 169.2.\n**Levels**: key resistance at 190.0, key support at 169.2, recent low at 157.8.\n**Indicators**: Volume is visible but not labeled with specific values; no moving averages or RSI/MACD indicators are shown.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "04-double-bottom",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.4,
+    "tps": 74.8,
+    "answer": "**Chart**: XRPUSD.T \u00b7 1h \u00b7 Spot; price range from low 0.4753 to high 0.6250.\n**Swings**: high 0.6250, low 0.4753, high 0.5524, low 0.4750, high 0.6075.\n**Trend**: overall uptrend, with a clear reversal after a downtrend, followed by a strong rally.\n**Pattern**: double bottom (two troughs at about the same height with a bounce between, then a rise). Key levels: bottoms about 0.4752; neckline about 0.5524.\n**Levels**: support at 0.4750\u20130.4753 (bottoms), resistance at 0.5524 (neckline), and recent high at 0.6075.\n**Indicators**: volume shows active trading during the downtrend and rally, with higher volume during price action near the neckline and breakout. No visible moving averages or RSI/MACD indicators.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "05-range",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.4,
+    "tps": 74.8,
+    "answer": "**Chart**: BNBUSDT \u00b7 4h \u00b7 Spot; price range from low 580.0 to high 620.0, with the last close at 604.0.\n**Swings**: low 599.9, high 620.0, low 580.0, high 620.0, low 580.0, high 620.0, low 580.0, high 620.0, low 603.4.\n**Trend**: sideways, with no clear directional bias; price oscillates within a defined range.\n**Pattern**: range \u2014 price has swung between the same top (4 touches) and bottom (3 touches) over the 90-candle period.\n**Levels**: key support at 580.0 (bottom of the range), key resistance at 620.0 (top of the range).\n**Indicators**: volume is visible and fluctuates with price action, but no moving averages, RSI, or MACD are shown.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "06-ascending-triangle",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.0,
+    "tps": 74.8,
+    "answer": "**Chart**: AVAXUSDT \u00b7 4h \u00b7 Spot; price range from low 34.20 to high 42.80.\n**Swings**: low 34.20, high 42.80, low 36.51, high 42.80, low 38.84, high 42.80, low 40.73, high 42.80.\n**Trend**: uptrend, with price consistently rising after each swing low, showing strong bullish momentum.\n**Pattern**: ascending triangle (peaks at the same height while the troughs keep rising). Key price: flat top at 42.80.\n**Levels**: key resistance at 42.80 (flat top), key support at 34.20 (lowest swing low).\n**Indicators**: volume is visible but not labeled; no moving averages or RSI/MACD shown.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "07-breakout",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.4,
+    "tps": 74.8,
+    "answer": "**Chart**: LINKUSDT, 1D Spot; price range from low 14.09 to high 19.10.\n**Swings**: low 14.09, high 16.00, low 14.00, high 15.96, low 14.00, high 16.03, low 15.04, high 19.10.\n**Trend**: strong uptrend, with price moving from a low of 14.09 to a high of 19.10, and recent candles showing strong upward momentum.\n**Pattern**: breakout \u2014 price touched the same top (around 16.00) three times, then closed well above that level, indicating a breakout from a prior range.\n**Levels**: key resistance at 16.00 (range top), key support at 14.03 (range bottom).\n**Indicators**: volume is visible and fluctuates with price action, but no moving averages or RSI/MACD are shown.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "08-breakdown",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.2,
+    "tps": 74.8,
+    "answer": "**Chart**: DOGEUSDT \u00b7 4h \u00b7 Spot; price range from low 0.1380 to high 0.1810.\n**Swings**: low 0.1706, high 0.1810, low 0.1595, high 0.1810, low 0.1596, high 0.1807, low 0.1380.\n**Trend**: overall downtrend, with recent strong downward momentum and a confirmed breakdown.\n**Pattern**: breakdown; price touched the same bottom twice (0.1595 and 0.1596) and closed well below the second bottom, confirming a downward breakout from the range.\n**Levels**: range top about 0.1809; range bottom about 0.1596.\n**Indicators**: volume is visible but no specific indicator (RSI, MACD, moving averages) is shown on the chart.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "09-head-and-shoulders",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.8,
+    "tps": 74.6,
+    "answer": "**Chart**: ADAUSDT \u00b7 1D \u00b7 Spot; price range from low 0.400 to high 0.600, with last close at 0.416.\n**Swings**: low 0.400, high 0.522, low 0.448, high 0.600, low 0.444, high 0.523, low 0.413.\n**Trend**: overall downtrend after the head and shoulders pattern, with the price breaking below the neckline.\n**Pattern**: head and shoulders (three peaks in a row, the middle one the highest and the outer two level; the last close is past the neckline). Key levels: head about 0.600; shoulders about 0.522; neckline about 0.446.\n**Levels**: head 0.600, shoulders 0.522, neckline 0.446; recent low 0.413, close 0.416.\n**Indicators**: volume bars are visible but no specific indicator values (RSI, MACD, moving averages) are shown on the chart.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  },
+  {
+    "case": "10-descending-triangle",
+    "ok": true,
+    "checks": {
+      "pattern": true,
+      "trend": true,
+      "level": true,
+      "disclaimer": true
+    },
+    "seconds": 12.8,
+    "tps": 74.7,
+    "answer": "**Chart**: BTCUSDT \u00b7 1D \u00b7 Spot; price range from low 60,000 to high 70,000.\n**Swings**: high 70,000, low 60,000, high 67,770, low 60,000, high 64,990, low 60,000, high 62,970, low 60,070.\n**Trend**: overall downtrend, with repeated pullbacks from the same low zone.\n**Pattern**: descending triangle (troughs at the same height while the peaks keep falling). Key levels: flat bottom about 60,020.\n**Levels**: support at 60,020 (flat bottom), resistance at 70,000 (previous high), with 67,770, 64,990, and 62,970 as recent resistance levels.\n**Indicators**: volume is visible but no specific indicator (RSI, MACD, moving averages) is shown on the chart.\n\n*Not financial advice. maxio describes the chart; it does not tell you what to trade.*"
+  }
+]

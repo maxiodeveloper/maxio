@@ -571,7 +571,12 @@ def ai_page() -> None:
 # ---- Trading desk: morning brief -------------------------------------------------
 
 DESK_CSS = """
-.dk-main { position: absolute; left: 60px; top: 100px; width: 960px; height: 780px; display: flex; flex-direction: column; }
+.dk-tabs { display: flex; gap: 6px; margin: 0 0 22px -14px; }
+.dk-tabs a { font-size: 13px; color: var(--ui-muted); text-decoration: none; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid transparent; }
+.dk-tabs a:hover { color: var(--ui-text); }
+.dk-tabs a.on { color: var(--ui-text); border-color: var(--ui-line-2); background: var(--ui-raise); }
+.dk-main { position: absolute; left: 60px; top: 92px; width: 960px; height: 790px; display: flex; flex-direction: column; }
 .dk-head .t-h1 { margin-top: 10px; }
 .dk-meta { font: 12px var(--ui-mono); color: var(--ui-faint); margin-top: 8px; }
 .dk-over { margin: 18px 0 8px; padding: 0 0 18px 18px; border-bottom: 1px solid var(--ui-line); }
@@ -599,6 +604,13 @@ DESK_CSS = """
 TONE_CLASS = {-2: "neg", -1: "neg", 0: "neu", 1: "pos", 2: "pos"}
 
 
+def desk_tabs(active: str) -> str:
+    """Trading desk has two parts: the morning brief and the chart reader."""
+    tabs = [("brief", "Morning brief", "/desk"), ("chart", "Chart reader", "/desk/chart")]
+    return "<nav class='dk-tabs'>" + "".join(
+        f"<a class='{'on' if key == active else ''}' href='{href}'>{label}</a>" for key, label, href in tabs) + "</nav>"
+
+
 def _open_external(url: str) -> None:
     """Sources open in the user's own browser, never inside the app."""
     import webbrowser
@@ -623,6 +635,7 @@ def desk_page() -> None:
             ui.html("<canvas id='mx-art' class='art' aria-hidden='true'></canvas>", sanitize=False)
             live = header("trading")
             with ui.element("div").classes("dk-main"):
+                ui.html(desk_tabs("brief"), sanitize=False)
                 top = ui.html("", sanitize=False).classes("dk-head")
                 coins_box = ui.element("div").classes("dk-list")
             with ui.element("div").classes("dk-side"):

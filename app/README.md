@@ -29,10 +29,22 @@ Milestones done:
   when the window is open after 06:00. Takes about 20 s on an RX 6650 XT.
   `python -m maxio.desk` makes one by hand. "Save image" exports a 1200x675 card for X.
   The tone describes the news, never the price, and advice-like lines are dropped.
+- **M6 Chart reader** (Trading desk, part 2): paste a chart screenshot (Ctrl+V), drop it or
+  pick a file, and maxio explains it: what it shows, swings, trend, the pattern, support and
+  resistance, and visible indicators, in about 12 to 16 seconds on an RX 6650 XT. Small vision
+  models describe charts well but misjudge their geometry, so maxio measures the shape itself
+  (`maxio/desk/shape.py`: candles found by colour, swings, then the pattern by fixed rules:
+  head and shoulders, breakout and breakdown, range, double top and bottom, ascending and
+  descending triangles, trends). The vision model (Qwen3-VL 4B on 8 GB cards, 8B from 12 GB)
+  reads only the price axis and writes the explanation. Screenshots without green/red candles
+  are read by the model alone, in two steps. Every answer ends with "Not financial advice" and
+  advice-like sentences are dropped. Chat and vision models take turns in VRAM. Readings stay
+  in `charts\` on this PC. `evals/chart_cases.py` draws ten test charts with known patterns
+  and levels and grades the reader: 10/10.
 
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
-(PC Score, Private AI) share a header where a mini core is the Home button and every app
+(PC Score, Private AI, Trading desk) share a header where a mini core is the Home button and every app
 is a small form. Drawing: `maxio/assets/ui/core.js`, placed by `assets/home.js` and
 `assets/screens.js`. UI text uses Geist, numbers Geist Mono, both bundled in
 `maxio/assets/ui/fonts/` (SIL OFL); the wordmark keeps Archivo. Live GPU load and VRAM
@@ -57,6 +69,7 @@ py -3.13 -m venv .venv
 .venv\Scripts\python -m pytest
 .venv\Scripts\python -m maxio.hardware   # print what was detected
 .venv\Scripts\python -m maxio.ai         # fixed speed test, writes bench.json
+.venv\Scripts\python evals\chart_cases.py run   # grade the chart reader on ten test charts
 ```
 
 The speed test always uses the same prompt, seed 42, temperature 0 and 256 tokens
@@ -103,5 +116,8 @@ that case maxio uses `%USERPROFILE%\.maxio\` instead.
 - `maxio/ai/winjob.py`: ties llama-server to the app's lifetime (it dies with the app, even on a crash).
 - `maxio/score/`: PC Score (`bench.py` measures, `scoring.py` scores and lists apps, `store.py` keeps runs, `card.py` renders the card and exports it with headless Edge).
 - `maxio/brand.py`: the rising-m logo as inline SVG (same path as `website/components/Wordmark.tsx`).
-- `maxio/main.py`: the window (Rig, PC Score and Private AI tabs).
+- `maxio/desk/`: Trading desk (`feeds.py`, `coins.py`, `brief.py`, `store.py`, `card.py` for the morning brief; `chart.py` for the chart reader's prompts, image preparation and history; `shape.py` measures candles, swings and the pattern).
+- `maxio/screens.py`: the PC Score, Private AI and Morning brief screens; `maxio/chart_screen.py`: the Chart reader screen.
+- `maxio/main.py`: the window, home screen and startup.
+- `evals/chart_cases.py`: ten synthetic chart screenshots and the grader for the chart reader (`make`, `run`).
 - `maxio/assets/`: Archivo font (latin subset, SIL OFL), app icon (`maxio.ico`, made from `brand/kit/maxio-app-icon.png`) and its SVG source.

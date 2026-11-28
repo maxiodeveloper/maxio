@@ -20,7 +20,8 @@ from typing import Callable, Iterator
 from . import memory, pdf
 from .chats import ChatStore, Chunk
 from .context import build_messages, doc_block, est_tokens
-from .server import ChatResult, LlamaServer, ensure_ready, installed
+from .catalog import Model, pick_model, pick_vision_model
+from .server import ChatResult, LlamaServer, ensure_engine, ensure_model, ensure_ready, installed
 
 SYSTEM = (
     "You are maxio, a private assistant running fully offline on the user's own PC. "
@@ -58,6 +59,11 @@ class Snapshot:
     elapsed: float = 0.0  # seconds the last answer took, end to end
     new_memories: list[str] = field(default_factory=list)
     turn: int = 0  # increments when an answer finishes
+    task: str = "chat"  # what the current or last answer was for: "chat" or "vision"
+    vision_stage: str = "idle"  # idle, downloading, ready, error (the chart reader's model)
+    vision_done: int = 0
+    vision_total: int = 0
+    vision_error: str = ""
 
 
 @dataclass
@@ -101,9 +107,102 @@ class AiService:
             self._set(stage="error", error=str(exc))
             return
         self._server = server
+        self._announce(server)
+
+    def _announce(self, server: LlamaServer) -> None:
         layers = server.layers
         self._set(stage="ready", model=server.model.label, device=server.device or "GPU",
                   layers=f"{layers[0]}/{layers[1]}" if layers else "")
+
+    # ---- one model in VRAM at a time --------------------------------------------
+    @property
+    def chat_model(self) -> Model:
+        return pick_model(self.vram_gb)
+
+    @property
+    def vision_model(self) -> Model:
+        return pick_vision_model(self.vram_gb)
+
+    def _ensure(self, model: Model) -> LlamaServer:
+        """Make ``model`` the one running. Chat and vision models don't fit in VRAM together,
+        so switching stops the other first (a few seconds). Call only while holding ``busy``."""
+        if self._server is not None and self._server.model.id == model.id:
+            return self._server
+        self._set(phase=f"Loading {model.label}")
+        if self._server is not None:
+            self._server.stop()
+            self._server = None
+        self._server = ensure_ready(self.vram_gb, None, model)
+        self._announce(self._server)
+        return self._server
+
+    # ---- chart reader (vision) ------------------------------------------------------
+    def vision_ready(self) -> bool:
+        return installed(self.vram_gb, self.vision_model)
+
+    def install_vision(self) -> None:
+        """One-time download of the vision model, on the user's click."""
+        with self._lock:
+            if self._snap.vision_stage == "downloading":
+                return
+            self._snap.vision_stage, self._snap.vision_error = "downloading", ""
+
+        def run() -> None:
+            try:
+                report = lambda s, d, t: self._set(vision_done=d, vision_total=t)  # noqa: E731
+                ensure_engine(report)
+                ensure_model(self.vision_model, report)
+                self._set(vision_stage="ready")
+            except Exception as exc:
+                self._set(vision_stage="error", vision_error=str(exc))
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def look(self, image_png_b64: str, question: str, system: str,
+             finish: Callable[[str], str] = lambda text: text, survey: str | None = None,
+             brief: Callable[[str], str] | None = None) -> bool:
+        """Answer a question about an image with the vision model. ``finish`` post-processes
+        the final text (the chart reader adds its disclaimer there). With ``survey``, the model
+        first answers that short prompt about the image; its notes (not shown) then go into the
+        final question, or ``brief(notes)`` builds it. Small vision models read charts far
+        better in steps."""
+        with self._lock:
+            # The chart page may be the first thing opened: then the engine starts straight
+            # with the vision model ("starting" keeps start() from loading the chat model too).
+            if self._snap.stage not in ("ready", "idle", "error") or self._snap.busy:
+                return False
+            if self._snap.stage != "ready":
+                self._snap.stage = "starting"
+            self._snap.busy, self._snap.partial, self._snap.chat_id = True, "", None
+            self._snap.task, self._snap.phase, self._snap.error = "vision", "Thinking", ""
+        threading.Thread(target=self._look, args=(image_png_b64, question, system, finish, survey, brief),
+                         daemon=True).start()
+        return True
+
+    def _look(self, image_png_b64: str, question: str, system: str, finish: Callable[[str], str],
+              survey: str | None = None, brief: Callable[[str], str] | None = None) -> None:
+        started = time.monotonic()
+        image = {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_png_b64}"}}
+        try:
+            server = self._ensure(self.vision_model)
+            if survey:
+                self._set(phase="Looking at the chart")
+                notes = server.chat([{"role": "user", "content": [image, {"type": "text", "text": survey}]}],
+                                    max_tokens=300, temperature=0).text
+                question = brief(notes) if brief else \
+                    f"Notes from a first careful look at this image:\n{notes}\n\n{question}"
+            self._set(phase="Reading the image")
+            messages = [{"role": "system", "content": system},
+                        {"role": "user", "content": [image, {"type": "text", "text": question}]}]
+            result = server.chat(messages, self._on_token, max_tokens=900, temperature=0.2)
+            text = finish(result.text)
+            result = ChatResult(text, result.tokens, result.tokens_per_second, result.prompt_tokens_per_second)
+            self._set(busy=False, last=result, partial=text, phase="", elapsed=time.monotonic() - started,
+                      turn=self.snapshot().turn + 1)
+        except Exception as exc:
+            if self._server is None:  # nothing running: let the Private AI screen set up again
+                self._set(stage="idle")
+            self._set(busy=False, phase="", error=f"Chart reading failed: {exc}", turn=self.snapshot().turn + 1)
 
     # ---- answering ------------------------------------------------------------
     def ask(self, chat_id: int, question: str) -> bool:
@@ -113,6 +212,7 @@ class AiService:
                 return False
             self._snap.busy, self._snap.partial, self._snap.chat_id = True, "", chat_id
             self._snap.phase, self._snap.error, self._snap.new_memories = "Thinking", "", []
+            self._snap.task = "chat"
         self.store.add_message(chat_id, "user", question)
         threading.Thread(target=self._answer, args=(chat_id, question), daemon=True).start()
         return True
@@ -125,7 +225,7 @@ class AiService:
     def _answer(self, chat_id: int, question: str) -> None:
         started = time.monotonic()
         try:
-            assert self._server
+            self._ensure(self.chat_model)  # back from the chart reader's model, if needed
             chunks = self.store.chunks(chat_id)
             facts = [m.text for m in self.store.memories()]
             if chunks and self._wants_summary(question):
@@ -236,9 +336,14 @@ class AiService:
             yield None
             return
         try:
-            yield self._server
+            try:
+                server = self._ensure(self.chat_model)  # benchmarks and briefs use the chat model
+            except Exception as exc:
+                self._set(error=str(exc))
+                server = None
+            yield server
         finally:
-            self._set(busy=False)
+            self._set(busy=False, phase="")
 
     def stop(self) -> None:
         if self._server:

@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse
 from nicegui import app, ui
 
 from . import __version__
-from . import screens  # noqa: F401  registers the /score and /ai pages
+from . import chart_screen, screens  # noqa: F401  registers the /score, /ai, /desk and /desk/chart pages
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .brand import LOCKUP_CSS, lockup_html
