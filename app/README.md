@@ -79,6 +79,12 @@ Milestones done:
   screenshot (Ctrl + V) and it is read; type `/image` and a description and the picture appears;
   recordings and PDFs are chosen with a file dialog. "Details" opens an app's full screen in a
   normal window.
+  Voice (`maxio/pet/voice.py`): F2 or "Speak" opens the microphone for one sentence, whisper.cpp
+  writes it down in about a second, and the sentence is routed: "Maxio, read this chart" reads
+  the chart that was on screen when the pet was called (the shell hands the server a screenshot
+  taken just before it opens, kept in memory for three minutes), "draw me a picture of ..."
+  paints, anything else is asked. The microphone is never open while the pet idles; `/chart`
+  typed in the ask line does the same as the spoken command.
   `maxio/pet/shell.py` owns the window, shortcut and tray and starts the app as a windowless
   server; `maxio/pet/page.py` and `assets/pet.js` are what it shows. Windows only.
 

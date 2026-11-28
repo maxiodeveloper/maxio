@@ -7,6 +7,7 @@ An action id is handled by `do`; "open:/path" opens the full screen in a normal 
 
 from __future__ import annotations
 
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +22,9 @@ from ..state import AI, DESK, IMAGES, SCORE, STUDIO
 from ..studio import images, speech
 
 IMAGE_COMMAND = "/image"
+CHART_COMMAND = "/chart"
+SCREEN_KEEP = 180.0  # seconds a remembered screenshot stays usable
+_screen = {"png": b"", "at": 0.0}  # in memory only, replaced each time the pet is called
 MAX_PDF_BYTES = 60_000_000
 
 
@@ -99,6 +103,24 @@ def panel(key: str) -> dict | None:
     return build() if build else None
 
 
+def remember_screen(png: bytes) -> None:
+    """The screen just before the pet opened, so "read this chart" has a chart to read."""
+    _screen["png"], _screen["at"] = png, time.monotonic()
+
+
+def remembered_screen() -> bytes:
+    fresh = _screen["png"] and time.monotonic() - _screen["at"] <= SCREEN_KEEP
+    return _screen["png"] if fresh else b""
+
+
+def is_chart_command(text: str) -> str | None:
+    """'/chart is this a breakout?' -> 'is this a breakout?'; anything else -> None."""
+    stripped = text.strip()
+    if stripped.lower() == CHART_COMMAND or stripped.lower().startswith(CHART_COMMAND + " "):
+        return stripped[len(CHART_COMMAND):].strip()
+    return None
+
+
 def is_image_command(text: str) -> str | None:
     """'/image a red fox' -> 'a red fox'; anything else -> None."""
     stripped = text.strip()
@@ -119,6 +141,12 @@ def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
         return {"ok": True} if SCORE.start() else {"ok": False, "error": "A measurement is already running."}
     if action == "desk.run":
         return {"ok": True} if DESK.start() else {"ok": False, "error": "A brief is already being written."}
+    if action == "chart":  # the chart that was on screen when the pet was called
+        png = remembered_screen()
+        if not png:
+            return {"ok": False, "error": "I have no recent look at your screen. Send me back, show the chart, "
+                                          "call me again and ask, or paste a screenshot with Ctrl + V."}
+        return read_chart(png, text)
     if action == "image":
         wanted = images.clean_prompt(text)
         if not wanted:

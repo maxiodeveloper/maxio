@@ -15,7 +15,7 @@ from nicegui import app
 
 from ..ai.server import installed
 from ..state import AI, DESK, IMAGES, SCORE, STUDIO, TELEMETRY
-from . import apps
+from . import apps, voice
 
 CHAT_TITLE = "From the core"  # the one chat that holds what was asked through the pet
 
@@ -55,6 +55,9 @@ body.open .ring > * { pointer-events: auto; }
 #ask input::placeholder { color: var(--ui-muted); }
 #ask input:focus { border-bottom-color: var(--ui-accent); }
 #phase { font: 12px var(--ui-mono); color: var(--ui-accent); margin-top: 10px; min-height: 16px; }
+#mic { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--ui-muted); cursor: pointer;
+  text-shadow: 0 0 10px rgba(5,7,11,.95); }
+#mic:hover, #mic.on { color: var(--ui-heat-4); }
 /* The answer is free text: no box, no frame, only a soft dark falloff behind the letters. */
 #answer { position: absolute; width: min(520px, 34vw); max-height: 64vh; overflow-y: auto; font-size: 16px;
   line-height: 1.65; color: #e9edf4; text-shadow: 0 0 16px rgba(5,7,11,1), 0 0 5px rgba(5,7,11,.95);
@@ -62,6 +65,7 @@ body.open .ring > * { pointer-events: auto; }
 #answer.on { opacity: 1; }
 #answer p { margin: 0 0 12px; }
 #answer b { color: #fff; font-weight: 600; }
+#answer i { font-style: normal; font-size: 13px; color: var(--ui-muted); }
 #answer .title { font: 500 11px var(--ui-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ui-muted); margin-bottom: 10px; }
 #answer .big { font: 250 96px/1 var(--ui-font); letter-spacing: -0.045em; margin: 0 0 14px;
   background: linear-gradient(90deg, #e2445c, #f7801e 45%, #ffd25a 80%, #fff4d4); -webkit-background-clip: text;
@@ -82,7 +86,8 @@ body.open #hint { opacity: 1; transition-delay: .5s; }
 <canvas id="core" aria-label="maxio"></canvas>
 <div class="ring" id="ring">
   <div id="ask"><input id="q" type="text" maxlength="2000" autocomplete="off" spellcheck="false"
-       placeholder="Ask anything. It stays on this PC."><div id="phase"></div></div>
+       placeholder="Ask anything. It stays on this PC."><div id="phase"></div>
+       <div id="mic" title="The microphone is on only while you speak">Speak · F2</div></div>
   <div id="answer"></div>
 </div>
 <div id="hint">Esc sends maxio back · Ctrl + Space calls it · Not financial advice</div>
@@ -140,6 +145,9 @@ async def pet_ask_route(request: Request) -> JSONResponse:
         question = ""
     if not question:
         return JSONResponse({"ok": False, "error": "Type a question first."}, status_code=400)
+    chart_question = apps.is_chart_command(question)
+    if chart_question is not None:  # "/chart" reads the chart that was on screen when the pet was called
+        return JSONResponse(apps.do("chart", pet_chat(), text=chart_question))
     picture = apps.is_image_command(question)
     if picture is not None:  # "/image a red fox" paints instead of answering
         before = IMAGES.result_id  # the page shows the picture once this id changes
@@ -184,3 +192,19 @@ async def pet_chart_route(request: Request, q: str = "") -> JSONResponse:
     if not data or len(data) > 25_000_000:
         return JSONResponse({"ok": False, "error": "That image is missing or larger than 25 MB."}, status_code=413)
     return JSONResponse(apps.read_chart(data, q[:500]))
+
+
+@app.post("/pet/screen")
+async def pet_screen_route(request: Request) -> JSONResponse:
+    """The shell sends the screen as it looked just before the pet opened. Kept in memory for 3 minutes."""
+    data = await request.body()
+    if not data or len(data) > 40_000_000:
+        return JSONResponse({"ok": False}, status_code=413)
+    apps.remember_screen(data)
+    return JSONResponse({"ok": True})
+
+
+@app.post("/pet/listen")
+def pet_listen_route() -> JSONResponse:
+    """Open the microphone for one sentence (the user pressed Speak) and say what it asks for."""
+    return JSONResponse(voice.listen())

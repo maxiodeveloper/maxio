@@ -102,3 +102,47 @@ def test_image_command_and_bad_actions(tmp_path, monkeypatch):
     (tmp_path / "notes.txt").write_text("x")
     assert apps.do("ai.pdf", 1, path=str(tmp_path / "notes.txt"))["error"] == "Choose a PDF file."
     assert apps.do("format-disk", 1) == {"ok": False, "error": "Unknown action."}
+
+
+# ---- voice ---------------------------------------------------------------------------------------
+
+def test_what_a_spoken_sentence_asks_for():
+    from maxio.pet import voice
+    assert voice.route("Maxio, read this chart.") == {"kind": "chart", "text": "read this chart"}
+    assert voice.route("max io what does the chart show")["kind"] == "chart"
+    assert voice.route("Hey Maxio, draw me a picture of a red fox in the snow") == \
+        {"kind": "image", "text": "a red fox in the snow"} or \
+        voice.route("Hey Maxio, draw me a picture of a red fox in the snow")["text"] == "red fox in the snow"
+    assert voice.route("Maxio, show me today's news brief")["kind"] == "brief"
+    assert voice.route("measure my PC")["kind"] == "score"
+    assert voice.route("Maxio, what is a funding rate?") == {"kind": "ask", "text": "what is a funding rate?"}
+    assert voice.route("make sense of staking for me")["kind"] in ("ask", "image")  # not a clear picture request
+    assert voice.route("Maxio.")["kind"] == "none" and voice.route("   ")["kind"] == "none"
+
+
+def test_sentence_ends_after_enough_silence():
+    from maxio.pet import voice
+    quiet, loud = [40.0] * 20, [2400.0] * 30
+    assert voice.speech_span(quiet) is None
+    assert voice.sentence_done(quiet + loud) is None  # still talking
+    assert voice.sentence_done(quiet + loud + [40.0] * 10) is None  # a short pause is not the end
+    done = voice.sentence_done(quiet + loud + [40.0] * 40)  # 1.2 s of quiet
+    assert done == (12, 57)  # a little padding on both sides of the speech
+    block = b"\x10\x27" * voice.BLOCK  # every sample is 10000
+    assert voice.loudness(block) == 10000.0 and voice.loudness(b"") == 0.0
+
+
+def test_chart_command_uses_the_remembered_screen(monkeypatch):
+    from maxio.pet import apps
+    assert apps.is_chart_command("/chart") == "" and apps.is_chart_command("/chart is this a breakout?") == \
+        "is this a breakout?"
+    assert apps.is_chart_command("read /chart") is None
+    monkeypatch.setitem(apps._screen, "png", b"")
+    assert "no recent look at your screen" in apps.do("chart", 1)["error"]
+    seen = {}
+    monkeypatch.setattr(apps, "read_chart", lambda png, q="": seen.update(png=png, q=q) or {"ok": True, "turn": 3})
+    apps.remember_screen(b"PNGDATA")
+    assert apps.do("chart", 1, text="is this a breakout?") == {"ok": True, "turn": 3}
+    assert seen == {"png": b"PNGDATA", "q": "is this a breakout?"}
+    monkeypatch.setitem(apps._screen, "at", apps.time.monotonic() - apps.SCREEN_KEEP - 1)  # too old
+    assert apps.remembered_screen() == b""

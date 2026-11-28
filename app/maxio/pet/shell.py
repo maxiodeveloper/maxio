@@ -127,6 +127,7 @@ class Pet:
     # ---- called by the page (window.pywebview.api); names without "_" are exposed to it ----------
     def expand(self) -> dict:
         """Grow to the whole work area. Returns where the idle core was, in the new window."""
+        self._remember_screen()
         self._work = work_area()
         self._window.move(self._work.x, self._work.y)
         self._window.resize(self._work.w, self._work.h)
@@ -135,6 +136,28 @@ class Pet:
 
     def idle_spot(self) -> dict:
         return idle_spot(self._work)
+
+    def _remember_screen(self) -> None:
+        """Hand the server what is on screen right now, so "read this chart" can look at it.
+        It stays in the server's memory for a few minutes and is never written to disk."""
+        try:
+            from PIL import ImageGrab
+            shot = ImageGrab.grab()
+        except Exception:
+            return
+
+        def send() -> None:
+            import io
+            buf = io.BytesIO()
+            shot.save(buf, "PNG")
+            req = urllib.request.Request(f"http://127.0.0.1:{self._port}/pet/screen", data=buf.getvalue(),
+                                         headers={"Content-Type": "application/octet-stream"})
+            try:
+                urllib.request.urlopen(req, timeout=10).close()
+            except OSError:
+                pass
+
+        threading.Thread(target=send, daemon=True, name="pet-screen").start()
 
     def collapse(self) -> bool:
         spot = idle_rect(self._work)

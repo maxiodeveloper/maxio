@@ -10,6 +10,7 @@ dependencies = [
   "pypdf>=5",
   "pillow>=10",
   "pystray>=0.19",
+  "sounddevice>=0.5",
 ]
 
 [project.optional-dependencies]

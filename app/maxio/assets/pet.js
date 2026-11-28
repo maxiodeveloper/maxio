@@ -122,7 +122,7 @@
   // ---- behaviour ------------------------------------------------------------------------------
   const view = { mode: 'idle', x: 0, y: 0, r: IDLE_RADIUS, tx: 0, ty: 0, tr: IDLE_RADIUS, glow: 0.62, tglow: 0.62 };
   const live = { working: false, hover: false, asking: false, turn: -1, waits: 0, hidden: false,
-                 gpu: 0, load: 0, panel: null, painting: null, wasWorking: false };
+                 gpu: 0, load: 0, panel: null, painting: null, wasWorking: false, listening: false };
   let W = 0, H = 0, dpr = 1, beatClock = 0, lastFrame = 0, lastTime = 0;
 
   function resize() {
@@ -225,7 +225,7 @@
   function render(text) {             // a little Markdown: bold, paragraphs, line breaks, bullets
     const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     return esc(text).split(/\n{2,}/).map(par =>
-      '<p>' + par.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^[-*] /gm, '• ').replace(/^#+ /gm, '')
+      '<p>' + par.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^[-*] /gm, '• ').replace(/(^|[^*])[*]([^*<]+)[*](?![*])/g, '$1<i>$2</i>').replace(/^#+ /gm, '')
         .replace(/\n/g, '<br>') + '</p>').join('');
   }
   function panelHtml(pnl) {
@@ -302,6 +302,25 @@
     live.asking = false; phaseEl.textContent = reply.error || 'Something went wrong.';
   }
 
+  async function speak() {              // the microphone is open only while this runs
+    if (view.mode === 'idle' || live.listening || live.asking) return;
+    const mic = document.getElementById('mic');
+    live.listening = true; mic.classList.add('on'); mic.textContent = 'Listening…'; phaseEl.textContent = '';
+    const heard = await post('/pet/listen', {});
+    live.listening = false; mic.classList.remove('on'); mic.textContent = 'Speak · F2';
+    if (!heard.ok) { phaseEl.textContent = heard.error || 'I did not catch that.'; return; }
+    input.value = heard.heard;
+    if (heard.kind === 'chart') followUp(await post('/pet/do', { id: 'chart', text: '' }));
+    else if (heard.kind === 'image') { input.value = '/image ' + heard.text; ask(); }
+    else if (heard.kind === 'brief') openPanel('desk');
+    else if (heard.kind === 'score') openPanel('score');
+    else if (heard.kind === 'ask') { input.value = heard.text; ask(); }
+  }
+  function followUp(reply) {            // an action that may start an answer
+    if (reply.ok && reply.turn != null) { input.value = ''; startAnswer(reply.turn); }
+    else phaseEl.textContent = reply.error || 'Something went wrong.';
+  }
+
   let pollTimer = 0;
   async function poll() {
     clearTimeout(pollTimer);
@@ -359,7 +378,11 @@
     } catch (err) { reply = { ok: false, error: 'maxio is not answering.' }; }
     if (reply.ok) { input.value = ''; startAnswer(reply.turn); } else phaseEl.textContent = reply.error;
   });
-  window.addEventListener('keydown', e => { if (e.key === 'Escape') dismiss(); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') dismiss();
+    if (e.key === 'F2') { e.preventDefault(); speak(); }
+  });
+  document.getElementById('mic').addEventListener('click', speak);
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { live.hidden = document.hidden; });
   window.maxioPet = { summon, dismiss, toggle, state: () => view.mode };

@@ -202,7 +202,7 @@ def default_threads() -> int:
 
 def transcribe(src: Path, model: SpeechModel, language: str = "auto", translate: bool = False,
                on_progress: Callable[[int], None] | None = None, status: Status | None = None,
-               holder: dict | None = None) -> Transcript:
+               holder: dict | None = None, prompt: str = "") -> Transcript:
     """Transcribe ``src``. ``translate`` writes the text in English whatever the spoken language.
     ``holder['proc']`` is set while the engine runs, so the caller can stop it (and then sets
     ``holder['stopped']``)."""
@@ -218,6 +218,8 @@ def transcribe(src: Path, model: SpeechModel, language: str = "auto", translate:
                "-bs", "1", "-bo", "1", "-oj", "-of", str(out_base), "-pp"]
         if translate:
             cmd.append("-tr")
+        if prompt:  # words the recording is likely to contain, so they are spelled right
+            cmd += ["--prompt", prompt]
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=exe.parent,
                                 creationflags=flags)
