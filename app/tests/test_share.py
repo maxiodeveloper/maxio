@@ -34,8 +34,9 @@ def test_payload_is_only_the_score_and_hardware_names():
     assert odd["cpu"] == "Intel Core i5 script"
 
 
-def test_sharing_is_off_until_a_leaderboard_address_is_set(monkeypatch):
+def test_sharing_is_off_without_a_leaderboard_address(monkeypatch):
     monkeypatch.delenv("MAXIO_LEADERBOARD", raising=False)
+    monkeypatch.setattr(share, "LEADERBOARD_URL", "")
     assert not share.enabled()
     with pytest.raises(share.ShareError):
         share.share(RUN)

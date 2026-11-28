@@ -50,10 +50,10 @@ Milestones done:
   scrubbed from paths; nothing is sent, the user can read a report and share it themselves.
   The rig detail page (`/rig`) moved to the light core design.
 
-- **M8 Leaderboard** (built, not live yet): `../server/leaderboard/` is a small standard-library
+- **M8 Leaderboard**: `../server/leaderboard/` is a small standard-library
   service for an opt-in PC Score board. In the app, "Share this score" shows everything that
-  would be sent before sending it; both leaderboard links stay hidden until an address is set
-  in `maxio/score/share.py`.
+  would be sent before sending it, and "Top rigs this week" reads the board. The address is set
+  in `maxio/score/share.py` (live at maxio.services/board since 28 November 2026).
 - **M9 Transcripts** (Creative studio, part 1): `/studio` turns a recording (MP3, WAV, FLAC, OGG;
   M4A and MP4 when FFmpeg is installed) into a timestamped transcript with whisper.cpp, then the
   chat model writes a summary with real times. whisper.cpp ships no Vulkan build for Windows, so

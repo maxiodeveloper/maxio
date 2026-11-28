@@ -16,8 +16,8 @@ import urllib.request
 
 from .. import __version__
 
-# Empty until the public leaderboard is live; MAXIO_LEADERBOARD points a test build at another one.
-LEADERBOARD_URL = ""
+# The public leaderboard (server/leaderboard). MAXIO_LEADERBOARD points a test build at another one.
+LEADERBOARD_URL = "https://maxio.services/board"
 NAME_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.\-]{0,23}")
 _NOT_HARDWARE = re.compile(r"[^A-Za-z0-9 ()@+,.\-/_]")
 
