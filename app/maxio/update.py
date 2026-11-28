@@ -33,6 +33,7 @@ class Release:
     sha256: str
     size: int = 0
     notes: str = ""
+    changes: tuple[str, ...] = ()  # the change log, one plain sentence per change
 
 
 def parse_version(text: str) -> tuple[int, ...]:
@@ -59,7 +60,9 @@ def parse_manifest(text: str) -> Release | None:
         return None
     if not url.startswith(RELEASES) or not url.endswith(".exe") or not re.fullmatch(r"[0-9a-f]{64}", sha):
         return None
-    return Release(version, url, sha, int(data.get("size") or 0), str(data.get("notes") or "")[:600])
+    listed = data.get("changes")
+    changes = tuple(str(c)[:400] for c in listed[:12]) if isinstance(listed, list) else ()
+    return Release(version, url, sha, int(data.get("size") or 0), str(data.get("notes") or "")[:600], changes)
 
 
 def check(current: str = __version__,

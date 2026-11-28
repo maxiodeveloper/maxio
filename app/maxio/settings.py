@@ -10,6 +10,7 @@ from .ai.download import data_dir
 DEFAULTS: dict = {
     "update_check": True,  # once a day, download one small file to see if a new version exists
     "last_update_check": "",  # ISO time of the last successful check
+    "update_skipped": "",  # a version the user said "not now" to: the pet does not bring it up again
 }
 
 

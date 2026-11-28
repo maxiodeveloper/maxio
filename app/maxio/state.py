@@ -115,8 +115,9 @@ def start_auto_brief(check_every: float = 300) -> None:
 
 
 class Updater:
-    """Looks for a newer maxio in the background and downloads its installer, ready to run.
-    Status: idle, checking, current, downloading, ready or error."""
+    """Looks for a newer maxio in the background. Nothing is downloaded until the user says so:
+    ``fetch`` then gets the installer, ready to run.
+    Status: idle, checking, current, available, downloading, ready or error."""
 
     def __init__(self) -> None:
         self.status, self.error = "idle", ""
@@ -139,25 +140,47 @@ class Updater:
             if release is None:
                 self.status = "current"
                 return
-            self.release, self.status = release, "downloading"
-
-            def progress(done: int, total: int) -> None:
-                self.done, self.total = done, total
-
-            self.installer = update.download(release, progress)  # resumes after a dropped connection
-            self.status = "ready"
+            self.release, self.status = release, "available"
         except OSError as exc:
             self.status, self.error = "error", f"Could not reach the update server ({exc.__class__.__name__}). Try again later."
         except Exception as exc:
             self.status, self.error = "error", str(exc)
 
+    def fetch(self) -> bool:
+        """The user chose to update: download the installer (checked against its SHA-256)."""
+        with self._lock:
+            if self.release is None or self.status in ("checking", "downloading", "ready"):
+                return self.status in ("downloading", "ready")
+            self.status, self.error, self.done, self.total = "downloading", "", 0, 0
+        threading.Thread(target=self._fetch, daemon=True, name="update-fetch").start()
+        return True
+
+    def _fetch(self) -> None:
+        def progress(done: int, total: int) -> None:
+            self.done, self.total = done, total
+
+        try:
+            self.installer = update.download(self.release, progress)  # resumes after a dropped connection
+            self.status = "ready"
+        except OSError as exc:
+            self.status, self.error = "error", f"The update could not be downloaded ({exc.__class__.__name__}). Try again later."
+        except Exception as exc:
+            self.status, self.error = "error", str(exc)
+
+    def offered(self) -> update.Release | None:
+        """The newer version to tell the user about, unless they already said "not now" to it."""
+        r = self.release
+        return r if r is not None and settings.get("update_skipped") != r.version else None
+
     def start_auto(self, delay: float = 30) -> None:
-        """Once per day, a little after the window opens, unless the user switched it off."""
+        """Once per day while maxio runs (the pet stays up for days), unless the user switched it off."""
         def later() -> None:
             time.sleep(delay)
-            if settings.get("update_check") and update.due(settings.get("last_update_check"),
-                                                          datetime.now().astimezone()):
-                self.check()
+            while True:
+                if (self.release is None and settings.get("update_check")
+                        and update.due(settings.get("last_update_check"), datetime.now().astimezone())):
+                    self.check()
+                time.sleep(3600)
 
         threading.Thread(target=later, daemon=True, name="update-auto").start()
 

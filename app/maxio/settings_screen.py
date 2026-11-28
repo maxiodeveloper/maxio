@@ -74,6 +74,9 @@ def update_status() -> tuple[str, str]:
     if u.status == "downloading" and u.release:
         pct = f" · {u.done / u.total * 100:.0f}%" if u.total else ""
         return f"Downloading version {u.release.version}{pct}", ""
+    if u.status == "available" and u.release:
+        notes = f" {u.release.notes}" if u.release.notes else ""
+        return f"Version {u.release.version} is available.{notes}", "Download the update"
     if u.status == "ready" and u.release:
         notes = f" {u.release.notes}" if u.release.notes else ""
         return f"Version {u.release.version} is downloaded and ready.{notes}", "Install and restart"
@@ -197,6 +200,8 @@ def settings_page() -> None:
                 ui.notify(problem)
             else:
                 app.shutdown()  # the installer replaces the files and opens maxio again
+        elif UPDATE.status == "available":
+            UPDATE.fetch()
         else:
             UPDATE.check()
         render_update()

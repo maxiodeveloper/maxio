@@ -18,7 +18,8 @@ from ..desk import store as desk_store
 from ..desk.brief import TONE_WORDS
 from ..home import stamp
 from ..score import store as score_store
-from ..state import AI, DESK, IMAGES, SCORE, STUDIO
+from .. import __version__, settings
+from ..state import AI, DESK, IMAGES, SCORE, STUDIO, UPDATE
 from ..studio import images, speech
 
 IMAGE_COMMAND = "/image"
@@ -95,7 +96,30 @@ def ai_panel() -> dict:
             "actions": [{"id": "ai.pdf", "label": "Read a PDF", "pick": "pdf"}, {"id": "open:/ai", "label": "Details"}]}
 
 
-PANELS = {"score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel}
+def update_panel() -> dict:
+    """A newer maxio: what changed, and the choice to update or not."""
+    release = UPDATE.release
+    if release is None:
+        return {"title": "maxio is up to date", "big": "", "text": f"You have version {__version__}.", "actions": []}
+    title = f"maxio {release.version} is here"
+    listed = "\n".join(f"- {c}" for c in release.changes) or release.notes or "A newer version is available."
+    you = f"You have {__version__}."
+    if UPDATE.status == "downloading":
+        pct = f" {UPDATE.done / UPDATE.total * 100:.0f}%" if UPDATE.total else ""
+        return {"title": title, "big": "", "text": f"Downloading the update{pct}. I restart on my own when it is in.",
+                "actions": []}
+    if UPDATE.status == "ready":
+        return {"title": title, "big": "", "text": "The update is downloaded. Installing takes about half a minute, "
+                "then I come back.", "actions": [{"id": "update.install", "label": "Install and restart"}]}
+    if settings.get("update_skipped") == release.version:
+        return {"title": title, "big": "", "text": f"{you} You chose not to update for now.\n\n{listed}",
+                "actions": [{"id": "update.now", "label": "Update now"}]}
+    problem = f"\n\n{UPDATE.error}" if UPDATE.status == "error" and UPDATE.error else ""
+    return {"title": title, "big": "", "text": f"{you} What is new:\n\n{listed}{problem}",
+            "actions": [{"id": "update.now", "label": "Update now"}, {"id": "update.skip", "label": "Not now"}]}
+
+
+PANELS = {"score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel, "update": update_panel}
 
 
 def panel(key: str) -> dict | None:
@@ -152,6 +176,18 @@ def _busy_elsewhere() -> str:
 
 def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
     """Run one action. Returns {"ok", "error"?, "turn"? (an answer is coming), "wait"?}."""
+    if action == "update.now":  # the user said yes: download, then the page asks to install
+        if UPDATE.release is None:
+            return {"ok": False, "error": "There is no newer version right now."}
+        settings.put("update_skipped", "")
+        return {"ok": True} if UPDATE.fetch() else {"ok": False, "error": UPDATE.error or "The download did not start."}
+    if action == "update.skip":
+        if UPDATE.release is not None:
+            settings.put("update_skipped", UPDATE.release.version)
+        return {"ok": True}
+    if action == "update.install":
+        problem = UPDATE.install()
+        return {"ok": False, "error": problem} if problem else {"ok": True, "quit": True}
     if action == "ai.setup":  # download the AI model (once) and start the engine
         AI.start()
         return {"ok": True}

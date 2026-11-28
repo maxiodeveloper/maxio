@@ -192,7 +192,7 @@
     gl.drawArrays(gl.POINTS, 0, COUNT);
 
     drawDisc(view.r * 0.36 * (1 + b * 0.05), b, 0);
-    if (live.news && view.mode === 'idle') drawDisc(view.r * 1.62, b, 2, (now / 2800) % 1);
+    if ((live.news || live.update) && view.mode === 'idle') drawDisc(view.r * 1.62, b, 2, (now / 2800) % 1);
   }
   function drawDisc(radius, b, halo, wave) {
     gl.useProgram(disc);
@@ -216,6 +216,9 @@
     document.body.classList.add('open');
     setTimeout(() => input.focus(), 350);
     poll();
+    if (live.update && live.told !== live.update) {      // a new version: say so first, once
+      live.told = live.update; setTimeout(() => view.mode !== 'idle' && openPanel('update'), 600);
+    }
   }
   async function dismiss() {
     if (view.mode === 'idle') return;
@@ -265,6 +268,9 @@
       if (!path) return;
     }
     const reply = await post('/pet/do', { id: a.id, path });
+    if (reply.ok && a.id === 'update.now') live.updating = true;
+    if (reply.ok && a.id === 'update.skip') { live.update = ''; phaseEl.textContent = 'Okay, not now.'; openPanel('update'); return; }
+    if (reply.ok && reply.quit) { phaseEl.textContent = 'Installing. I will be right back.'; return; }
     if (reply.ok && reply.turn != null) { startAnswer(reply.turn); return; }
     phaseEl.textContent = reply.ok ? 'Working…' : (reply.error || 'Something went wrong.');
     if (reply.ok) { live.wasWorking = true; setTimeout(() => live.panel && openPanel(live.panel), 400); }
@@ -376,6 +382,13 @@
       const s = await (await fetch('/pet/state', { cache: 'no-store' })).json();
       live.working = s.working; live.gpu = s.gpu || 0; live.news = !!s.news;
       showSetup(s);
+      live.update = s.update || '';
+      if (live.updating && s.update_status === 'downloading' && live.panel === 'update') openPanel('update');
+      if (live.updating && s.update_status === 'ready') {   // the user already said yes: install as soon as it is in
+        live.updating = false; phaseEl.textContent = 'Installing. I will be right back.';
+        post('/pet/do', { id: 'update.install' }).then(r => { if (!r.ok) { phaseEl.textContent = r.error || ''; openPanel('update'); } });
+      }
+      if (live.updating && s.update_status === 'error') { live.updating = false; if (live.panel === 'update') openPanel('update'); }
       if (live.call != null && s.call !== live.call && view.mode === 'idle') summon();   // started again: come out
       live.call = s.call;
       if (live.painting && !s.working) {                                   // painting has stopped

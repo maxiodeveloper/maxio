@@ -359,6 +359,28 @@ def watch_for_fullscreen(pet: Pet) -> None:
     threading.Thread(target=loop, daemon=True, name="pet-fullscreen").start()
 
 
+def announce_updates(port: int, tray) -> None:
+    """A newer maxio: a tray note says so once, so the ripple on the core has an explanation."""
+    def loop() -> None:
+        told = ""
+        while True:
+            time.sleep(120)
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/pet/state", timeout=5) as r:
+                    version = json.load(r).get("update") or ""
+            except (OSError, ValueError):
+                continue
+            if version and version != told:
+                told = version
+                try:
+                    tray.notify(f"Version {version} is ready. Call maxio (Ctrl + Space) to see what is new.",
+                                "A new maxio")
+                except Exception:
+                    pass
+
+    threading.Thread(target=loop, daemon=True, name="pet-update-note").start()
+
+
 def start_tray(pet: Pet):
     """The pet has no taskbar button, so the tray icon is how to call it by mouse and how to quit."""
     try:
@@ -399,6 +421,8 @@ def run(port: int = 8765) -> None:
     listen_for_hotkey(pet)
     watch_for_fullscreen(pet)
     tray = start_tray(pet)
+    if tray is not None:
+        announce_updates(port, tray)
     try:
         webview.start()
     finally:

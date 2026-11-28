@@ -16,7 +16,7 @@ from nicegui import app
 
 from ..ai.catalog import pick_model
 from ..ai.server import installed
-from ..state import AI, DESK, IMAGES, SCORE, STUDIO, TELEMETRY
+from ..state import AI, DESK, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE
 from . import apps, voice
 from ..desk import store as desk_store
 
@@ -132,6 +132,7 @@ def state() -> dict:
               (IMAGES.busy, IMAGES.phase)]
     phase = s.phase if s.busy else next((p for busy, p in others if busy), "")
     fetching = s.stage in ("engine", "model")  # the one-time download of the AI engine and model
+    offered = UPDATE.offered()
     pct = int(100 * s.done / s.total) if s.total else 0
     load = TELEMETRY.latest()
     failed = SCORE.error or DESK.error or STUDIO.error or IMAGES.error
@@ -144,6 +145,8 @@ def state() -> dict:
             "partial": s.partial, "turn": s.turn, "error": s.error, "failed": failed,
             # a brief nobody has opened yet: the idle core ripples gold until the desk is looked at
             "news": "" if DESK.busy else desk_store.unread(),
+            # a newer maxio the user has not answered yet: the pet brings it up with its change log
+            "update": offered.version if offered else "", "update_status": UPDATE.status if UPDATE.release else "",
             "call": _calls["n"],  # goes up when maxio is started again while the pet is already here
             "image": IMAGES.result_id, "tps": round(s.last.tokens_per_second, 1) if s.last else 0.0}
 
@@ -203,6 +206,12 @@ async def pet_do_route(request: Request) -> JSONResponse:
     try:
         body = await request.json()
         action, path, text = str(body.get("id", "")), str(body.get("path", "")), str(body.get("text", ""))
+        if action == "update.install":  # the installer replaces the files, so maxio has to close
+            reply = apps.do(action, pet_chat())
+            if reply.get("quit"):
+                import threading
+                threading.Timer(1.0, app.shutdown).start()
+            return JSONResponse(reply)
     except (ValueError, AttributeError):
         return JSONResponse({"ok": False, "error": "Bad request"}, status_code=400)
     return JSONResponse(apps.do(action, pet_chat(), path, text))

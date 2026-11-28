@@ -31,7 +31,7 @@ def test_page_is_bare_and_lists_the_apps():
 def test_state_reports_idle_engine(monkeypatch):
     s = page.state()
     assert set(s) == {"ready", "stage", "busy", "working", "phase", "gpu", "partial", "turn", "error", "failed",
-                      "image", "tps", "news", "call", "fetching", "pct", "need_gb",
+                      "image", "tps", "news", "call", "fetching", "pct", "need_gb", "update", "update_status",
                       "setup_error"}
     assert 0.0 <= s["gpu"] <= 1.0
     assert s["busy"] is False and s["working"] is False and s["partial"] == ""
@@ -257,3 +257,35 @@ def test_the_idle_core_stays_where_it_was_dragged_but_inside_the_screen(tmp_path
     assert shell.load_spot() == (300, 400)
     shell.save_spot(None)
     assert shell.load_spot() is None
+
+
+def test_a_new_version_is_offered_with_its_change_log_and_can_be_declined(tmp_path, monkeypatch):
+    from maxio import settings, update
+    from maxio.ai import download
+    from maxio.pet import apps
+    monkeypatch.setattr(download, "data_dir", lambda: tmp_path)
+    monkeypatch.setattr(settings, "data_dir", lambda: tmp_path, raising=False)
+    release = update.Release("9.9.9", update.RELEASES + "v9.9.9/maxio-setup-9.9.9.exe", "a" * 64, 1, "Notes",
+                             ("Faster answers.", "A new voice."))
+    monkeypatch.setattr(apps.UPDATE, "release", release)
+    monkeypatch.setattr(apps.UPDATE, "status", "available")
+    settings.put("update_skipped", "")
+    try:
+        assert page.state()["update"] == "9.9.9"
+        panel = apps.panel("update")
+        assert "9.9.9" in panel["title"] and "- Faster answers." in panel["text"]
+        assert [a["id"] for a in panel["actions"]] == ["update.now", "update.skip"]
+        assert apps.do("update.skip", 1) == {"ok": True}
+        assert page.state()["update"] == ""  # declined: the pet does not bring it up again
+        assert [a["id"] for a in apps.panel("update")["actions"]] == ["update.now"]
+    finally:
+        settings.put("update_skipped", "")
+
+
+def test_the_manifest_carries_the_change_log():
+    import json
+
+    from maxio import update
+    text = json.dumps({"version": "9.9.9", "url": update.RELEASES + "v9.9.9/maxio-setup-9.9.9.exe", "sha256": "b" * 64,
+                       "changes": ["One.", "Two."]})
+    assert update.parse_manifest(text).changes == ("One.", "Two.")
