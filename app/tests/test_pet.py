@@ -21,7 +21,7 @@ def test_core_flies_from_where_it_idled():
 
 def test_page_is_bare_and_lists_the_apps():
     html = page.page_html()
-    assert "background: transparent" in html and "/assets/pet.js" in html
+    assert "background: transparent" in html and "/assets/pet.js?v=" in html
     assert "__APPS__" not in html and '"Private AI"' in html
     opened = [a for a in page.APPS if a["path"]]
     assert {a["path"] for a in opened} == {"/ai", "/score", "/desk", "/studio"}
@@ -146,3 +146,21 @@ def test_chart_command_uses_the_remembered_screen(monkeypatch):
     assert seen == {"png": b"PNGDATA", "q": "is this a breakout?"}
     monkeypatch.setitem(apps._screen, "at", apps.time.monotonic() - apps.SCREEN_KEEP - 1)  # too old
     assert apps.remembered_screen() == b""
+
+
+def test_dropped_files_go_where_they_belong(tmp_path, monkeypatch):
+    from maxio.pet import apps
+    monkeypatch.setenv("MAXIO_HOME", str(tmp_path))
+    assert apps.action_for_file("whitepaper.PDF") == "ai.pdf"
+    assert apps.action_for_file("btc-4h.png") == "chart.file" and apps.action_for_file("shot.JPG") == "chart.file"
+    assert apps.action_for_file("space.mp3") == "studio.transcribe" and apps.action_for_file("call.m4a") == \
+        "studio.transcribe"
+    assert apps.action_for_file("notes.docx") == "" and apps.action_for_file("noextension") == ""
+    assert apps.do("drop", 1, path=str(tmp_path / "notes.docx"))["error"].startswith("I can read PDFs")
+    missing = apps.do("drop", 1, path=str(tmp_path / "gone.png"))
+    assert missing["ok"] is False and missing["did"] == "chart.file" and "not found" in missing["error"]
+    seen = {}
+    monkeypatch.setattr(apps, "read_chart", lambda data, q="": seen.update(n=len(data)) or {"ok": True, "turn": 5})
+    (tmp_path / "btc.png").write_bytes(b"x" * 10)
+    assert apps.do("drop", 1, path=str(tmp_path / "btc.png")) == {"ok": True, "turn": 5, "did": "chart.file"}
+    assert seen == {"n": 10}

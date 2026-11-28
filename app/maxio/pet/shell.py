@@ -15,6 +15,7 @@ plus DWM "blur behind" with an empty region, the way Tauri-style overlay windows
 from __future__ import annotations
 
 import ctypes
+import json
 import subprocess
 import sys
 import threading
@@ -100,6 +101,7 @@ class Pet:
             frameless=True, transparent=True, on_top=True, easy_drag=False, resizable=False, shadow=False,
             js_api=self)
         self._window.events.shown += lambda: threading.Timer(0.4, self._make_glass).start()
+        self._window.events.loaded += self._watch_drops
 
     # ---- window tricks ------------------------------------------------------------------------
     def _make_glass(self) -> None:
@@ -119,6 +121,22 @@ class Pet:
 
         form.Invoke(Action(apply))
         self.collapse()  # the exact idle spot (a new window is placed a few pixels off)
+
+    def _watch_drops(self) -> None:
+        """A file dropped on the core (or anywhere on the open pet) is handed to the page with its path."""
+        try:
+            from webview.dom import DOMEventHandler
+            doc = self._window.dom.document
+            doc.events.dragover += DOMEventHandler(lambda e: None, True, True)
+            doc.events.drop += DOMEventHandler(self._on_drop, True, True)
+        except Exception:
+            pass  # dropping is a convenience; the file dialog still works
+
+    def _on_drop(self, event: dict) -> None:
+        files = ((event or {}).get("dataTransfer") or {}).get("files") or []
+        path = files[0].get("pywebviewFullPath") if files else None
+        if path:
+            self._window.evaluate_js(f"window.maxioPet && maxioPet.dropped({json.dumps(str(path))})")
 
     def _focus(self) -> None:
         if self._hwnd:

@@ -8,6 +8,7 @@ the core's heartbeat follow what the GPU is doing.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -98,7 +99,11 @@ body.open #hint { opacity: 1; transition-delay: .5s; }
 
 
 def page_html() -> str:
-    return PAGE.replace("__APPS__", json.dumps(APPS))
+    # The script's address changes whenever the file does, so an updated maxio never runs a cached copy.
+    script = Path(__file__).resolve().parents[1] / "assets" / "pet.js"
+    stamp = int(script.stat().st_mtime) if script.exists() else 0
+    return (PAGE.replace("__APPS__", json.dumps(APPS))
+            .replace('src="/assets/pet.js"', f'src="/assets/pet.js?v={stamp}"'))
 
 
 def pet_chat() -> int:

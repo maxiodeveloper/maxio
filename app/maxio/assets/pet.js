@@ -321,6 +321,17 @@
     else phaseEl.textContent = reply.error || 'Something went wrong.';
   }
 
+  async function dropped(path) {        // a file dropped on the core
+    if (view.mode === 'idle') await summon();
+    phaseEl.textContent = 'Taking a look…';
+    const reply = await post('/pet/do', { id: 'drop', path });
+    if (reply.ok && reply.turn != null) { startAnswer(reply.turn); return; }
+    if (reply.ok) {                     // a recording: show Creative studio, its result lands there
+      live.wasWorking = true; phaseEl.textContent = 'Listening to the recording…'; openPanel('studio'); return;
+    }
+    phaseEl.textContent = reply.error || 'Something went wrong.';
+  }
+
   let pollTimer = 0;
   async function poll() {
     clearTimeout(pollTimer);
@@ -385,7 +396,7 @@
   document.getElementById('mic').addEventListener('click', speak);
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { live.hidden = document.hidden; });
-  window.maxioPet = { summon, dismiss, toggle, state: () => view.mode };
+  window.maxioPet = { summon, dismiss, toggle, dropped, state: () => view.mode };
 
   resize(); poll(); requestAnimationFrame(frame);
   if (new URLSearchParams(location.search).has('open')) summon();   // development: start called

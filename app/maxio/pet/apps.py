@@ -129,6 +129,21 @@ def is_image_command(text: str) -> str | None:
     return None
 
 
+PICTURES = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+
+
+def action_for_file(name: str) -> str:
+    """What a dropped file is for: '' if the pet has no use for it."""
+    ext = Path(name).suffix.lower()
+    if ext == ".pdf":
+        return "ai.pdf"
+    if ext in PICTURES:
+        return "chart.file"
+    if ext in speech.NATIVE or ext in speech.CONVERT:
+        return "studio.transcribe"
+    return ""
+
+
 def _busy_elsewhere() -> str:
     if AI.snapshot().busy or SCORE.busy or DESK.busy or STUDIO.busy or IMAGES.busy:
         return "The GPU is busy with another task. Try again in a moment."
@@ -147,6 +162,16 @@ def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
             return {"ok": False, "error": "I have no recent look at your screen. Send me back, show the chart, "
                                           "call me again and ask, or paste a screenshot with Ctrl + V."}
         return read_chart(png, text)
+    if action == "drop":  # a file dropped on the core: do what its kind is for
+        kind = action_for_file(path)
+        if not kind:
+            return {"ok": False, "error": "I can read PDFs, recordings and chart screenshots."}
+        return {**do(kind, pet_chat, path, text), "did": kind}
+    if action == "chart.file":
+        file = Path(path)
+        if not path or not file.is_file() or file.stat().st_size > chart.MAX_BYTES:
+            return {"ok": False, "error": "That picture was not found or is larger than 25 MB."}
+        return read_chart(file.read_bytes(), text)
     if action == "image":
         wanted = images.clean_prompt(text)
         if not wanted:
