@@ -244,3 +244,53 @@ class StudioRun:
 
 
 STUDIO = StudioRun()
+
+
+class ImageRun:
+    """One picture at a time. The chat or vision model is unloaded first: an 8 GB card cannot
+    hold it together with the image model (it comes back by itself on the next question)."""
+
+    def __init__(self) -> None:
+        self.phase, self.busy, self.error = "", False, ""
+        self.result_id = ""
+        self.started = 0.0
+        self._holder: dict = {}
+
+    def start(self, prompt: str, size: str = "square", seed: int | None = None) -> bool:
+        if self.busy or AI.snapshot().busy or SCORE.busy or DESK.busy or STUDIO.busy:
+            return False
+        self.busy, self.phase, self.error, self.result_id = True, "Getting ready", "", ""
+        self._holder, self.started = {}, time.monotonic()
+        threading.Thread(target=self._run, args=(prompt, size, seed), daemon=True, name="images").start()
+        return True
+
+    def stop(self) -> None:
+        self._holder["stopped"] = True
+        proc = self._holder.get("proc")
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+
+    def _run(self, prompt: str, size: str, seed: int | None) -> None:
+        from .studio import images
+        try:
+            def status(what: str, done: int, total: int) -> None:
+                amount = f" ({done / 1e9:.1f} of {total / 1e9:.1f} GB)" if total > 5e8 else ""
+                self.phase = f"Downloading {what}{amount}"
+
+            if not images.installed():
+                self.phase = "Downloading the image engine and model"
+                images.ensure(status)
+            AI.stop()  # free the VRAM the chat model holds
+            self.phase = "Painting"
+            self.started = time.monotonic()
+            entry = images.generate(prompt, size, seed, holder=self._holder)
+            self.result_id = entry["id"]
+        except images.ImageError as exc:
+            self.error = "" if str(exc) == "Stopped" else str(exc)
+        except Exception as exc:  # shown in the window
+            self.error = f"Image failed: {exc}"
+        finally:
+            self.busy = False
+
+
+IMAGES = ImageRun()

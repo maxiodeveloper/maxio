@@ -16,7 +16,8 @@ from fastapi.responses import HTMLResponse
 from nicegui import app, ui
 
 from . import __version__, reports, runtime
-from . import chart_screen, rig_screen, screens, settings_screen, studio_screen  # noqa: F401  page registration
+from . import (chart_screen, images_screen, rig_screen, screens, settings_screen,  # noqa: F401  page registration
+               studio_screen)
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .brand import LOCKUP_CSS, lockup_html
@@ -251,7 +252,7 @@ def home_page() -> None:
   <p>maxio sits at the centre of your PC. Every app is linked to it. Open one to start.</p></div>
 <div class="mx-lab dim" style="left:1290px;top:516px">On-chain guard<small>Release 2</small></div>
 <div class="mx-lab dim" style="left:150px;top:516px">Earn mode<small>Later</small></div>
-<a class="mx-lab row" href="/studio" style="left:720px;top:812px">Creative studio<small>Transcribe a recording</small></a>
+<a class="mx-lab row" href="/studio" style="left:720px;top:812px">Creative studio<small>Transcripts, images and memes</small></a>
 <a class="mx-hit" href="/studio" style="left:720px;top:770px;width:80px;height:80px;margin:-40px 0 0 -40px"
    aria-label="Open Creative studio"></a>
 <a class="mx-hit" href="/score" style="left:380px;top:470px" aria-label="Open PC Score"></a>

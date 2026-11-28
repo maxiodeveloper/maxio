@@ -11,12 +11,13 @@ from pathlib import Path
 from nicegui import app, ui
 
 from .home import stamp
-from .screens import _start_js, head, header, live_html
+from .images_screen import tabs_html
+from .screens import DESK_CSS, _start_js, head, header, live_html
 from .state import STUDIO, TELEMETRY
 from .studio import speech
 
 STUDIO_CSS = """
-.cs-main { position: absolute; left: 60px; top: 100px; width: 960px; height: 780px; display: flex; flex-direction: column; }
+.cs-main { position: absolute; left: 60px; top: 92px; width: 960px; height: 790px; display: flex; flex-direction: column; }
 .cs-sub { font-size: 14px; color: var(--ui-muted); margin-top: 8px; }
 .cs-pick { display: flex; gap: 10px; align-items: center; margin-top: 22px; border: 1px solid var(--ui-line-2);
   background: var(--ui-raise); border-radius: 16px; padding: 8px 8px 8px 14px; }
@@ -75,7 +76,7 @@ def duration_label(seconds: float) -> str:
 @ui.page("/studio")
 def studio_page() -> None:
     head()
-    ui.add_head_html(f"<style>{STUDIO_CSS}</style>")
+    ui.add_head_html(f"<style>{DESK_CSS}{STUDIO_CSS}</style>")
     TELEMETRY.start()
     state = {"model": "small", "open": None, "key": None, "seen": (STUDIO.result_id, STUDIO.busy)}
 
@@ -84,6 +85,7 @@ def studio_page() -> None:
             ui.html("<canvas id='mx-art' class='art' aria-hidden='true'></canvas>", sanitize=False)
             live = header("creative")
             with ui.element("div").classes("cs-main"):
+                ui.html(tabs_html("transcribe"), sanitize=False)
                 ui.html("<div class='t-label'>Creative studio · transcribe</div>"
                         "<div class='t-h1' style='margin-top:8px'>Turn a recording into text.</div>"
                         "<div class='cs-sub'>A Space, a podcast, a call: maxio listens on this PC, writes the "

@@ -61,6 +61,13 @@ Milestones done:
   2-hour Space in about 13 minutes), 28x with the base model. "Write it in English" translates
   while transcribing; the summary can be in English or Indonesian.
 
+- **M10 Images and memes** (Creative studio, part 2): `/studio/images` makes a 1024-pixel picture
+  from a description with stable-diffusion.cpp (Vulkan build) and SDXL Lightning in 4 steps, about
+  20 seconds on an RX 6650 XT including the model load. The image network runs with 8-bit weights:
+  at full precision it does not fit an 8 GB card beside Windows. Captions in three layouts (top and
+  bottom, caption bar, subtitle) turn a picture into a meme. The chat model leaves the GPU while
+  a picture is painted and returns on the next question.
+
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
 (PC Score, Private AI, Trading desk, the rig detail page) share a header where a mini core is the Home button and every app
@@ -143,6 +150,7 @@ that case maxio uses `%USERPROFILE%\.maxio\` instead.
 - `maxio/runtime.py`: paths and commands that differ between a checkout and the installed app.
 - `packaging/`: PyInstaller spec, Inno Setup script, build script and release notes for maintainers.
 - `maxio/studio/speech.py`, `maxio/studio_screen.py`: Creative studio's transcripts (engine, summary, storage) and its screen.
+- `maxio/studio/images.py`, `maxio/studio/meme.py`, `maxio/images_screen.py`: image generation, meme captions and their screen.
 - `maxio/score/share.py`: the opt-in leaderboard client.
 - `maxio/main.py`: the window, home screen and startup.
 - `evals/chart_cases.py`: ten synthetic chart screenshots and the grader for the chart reader (`make`, `run`).
