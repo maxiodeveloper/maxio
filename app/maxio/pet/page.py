@@ -17,6 +17,7 @@ from nicegui import app
 from ..ai.server import installed
 from ..state import AI, DESK, IMAGES, SCORE, STUDIO, TELEMETRY
 from . import apps, voice
+from ..desk import store as desk_store
 
 CHAT_TITLE = "From the core"  # the one chat that holds what was asked through the pet
 
@@ -128,6 +129,8 @@ def state() -> dict:
             # how hard the graphics card is working right now, 0 to 1: the heartbeat follows it
             "gpu": round(min(max((load.gpu_pct if load else 0.0) / 100, 0.0), 1.0), 2),
             "partial": s.partial, "turn": s.turn, "error": s.error, "failed": failed,
+            # a brief nobody has opened yet: the idle core ripples gold until the desk is looked at
+            "news": "" if DESK.busy else desk_store.unread(),
             "image": IMAGES.result_id, "tps": round(s.last.tokens_per_second, 1) if s.last else 0.0}
 
 
@@ -177,6 +180,8 @@ def pet_app_route(key: str) -> JSONResponse:
     panel = apps.panel(key)
     if panel is None:
         return JSONResponse({"error": "No such app"}, status_code=404)
+    if key == "desk" and not DESK.busy:
+        desk_store.mark_seen()
     return JSONResponse(panel, headers={"Cache-Control": "no-store"})
 
 

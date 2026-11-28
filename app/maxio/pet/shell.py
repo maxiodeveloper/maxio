@@ -57,6 +57,20 @@ def work_area() -> Rect:
     return Rect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
 
 
+def screen_is_taken(state: int) -> bool:
+    """SHQueryUserNotificationState: 2 a fullscreen app, 3 a fullscreen game, 4 a presentation."""
+    return state in (2, 3, 4)
+
+
+def fullscreen_app_running() -> bool:
+    state = ctypes.c_int(0)
+    try:
+        failed = ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state))
+    except (AttributeError, OSError):
+        return False
+    return failed == 0 and screen_is_taken(state.value)
+
+
 class _BlurBehind(ctypes.Structure):
     _fields_ = [("dwFlags", ctypes.c_ulong), ("fEnable", ctypes.c_int), ("hRgnBlur", ctypes.c_void_p),
                 ("fTransitionOnMaximized", ctypes.c_int)]
@@ -95,6 +109,8 @@ class Pet:
         self._port = port
         self._work = work_area()
         self._hwnd = 0
+        self._open = False  # called and covering the screen
+        self._away = False  # hidden because a fullscreen app has the screen
         spot = idle_rect(self._work)
         self._window = webview.create_window(
             "maxio", url=f"http://127.0.0.1:{port}/pet", width=spot.w, height=spot.h, x=spot.x, y=spot.y,
@@ -138,6 +154,13 @@ class Pet:
         if path:
             self._window.evaluate_js(f"window.maxioPet && maxioPet.dropped({json.dumps(str(path))})")
 
+    def _step_aside(self, away: bool) -> None:
+        """Hide the idle core under a game, a film or a presentation; come back without taking focus."""
+        if not self._hwnd or away == self._away or (away and self._open):
+            return
+        self._away = away
+        ctypes.windll.user32.ShowWindow(ctypes.c_void_p(self._hwnd), 0 if away else 4)  # SW_HIDE / SW_SHOWNOACTIVATE
+
     def _focus(self) -> None:
         if self._hwnd:
             ctypes.windll.user32.SetForegroundWindow(ctypes.c_void_p(self._hwnd))
@@ -146,6 +169,7 @@ class Pet:
     def expand(self) -> dict:
         """Grow to the whole work area. Returns where the idle core was, in the new window."""
         self._remember_screen()
+        self._open = True
         self._work = work_area()
         self._window.move(self._work.x, self._work.y)
         self._window.resize(self._work.w, self._work.h)
@@ -181,6 +205,7 @@ class Pet:
         spot = idle_rect(self._work)
         self._window.resize(spot.w, spot.h)
         self._window.move(spot.x, spot.y)
+        self._open = False
         return True
 
     def open_app(self, path: str) -> bool:
@@ -201,6 +226,7 @@ class Pet:
 
     # ---- called from this process -----------------------------------------------------------------
     def _toggle(self) -> None:
+        self._step_aside(False)  # called by shortcut during a game: come out
         self._window.evaluate_js("window.maxioPet && maxioPet.toggle()")
 
     def _quit(self) -> None:
@@ -220,6 +246,17 @@ def listen_for_hotkey(pet: Pet) -> None:
                 pet._toggle()
 
     threading.Thread(target=loop, daemon=True, name="pet-hotkey").start()
+
+
+def watch_for_fullscreen(pet: Pet) -> None:
+    """The idle core never sits on top of a game, a film or a presentation."""
+    def loop() -> None:
+        while True:
+            time.sleep(2.0)
+            if not pet._open:
+                pet._step_aside(fullscreen_app_running())
+
+    threading.Thread(target=loop, daemon=True, name="pet-fullscreen").start()
 
 
 def start_tray(pet: Pet):
@@ -244,6 +281,7 @@ def run(port: int = 8765) -> None:
     server = start_server(port)
     pet = Pet(port)
     listen_for_hotkey(pet)
+    watch_for_fullscreen(pet)
     tray = start_tray(pet)
     try:
         webview.start()

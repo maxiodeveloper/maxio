@@ -43,6 +43,28 @@ def latest() -> dict | None:
     return get(files[-1].stem) if files else None
 
 
+def _seen() -> Path:
+    return data_dir() / "brief-seen.txt"
+
+
+def unread() -> str:
+    """The date of the newest brief if nobody has looked at it yet, else ''."""
+    files = sorted(_briefs().glob("????-??-??.json"))
+    if not files:
+        return ""
+    try:
+        seen = _seen().read_text(encoding="utf-8").strip()
+    except OSError:
+        seen = ""
+    return files[-1].stem if files[-1].stem > seen else ""
+
+
+def mark_seen() -> None:
+    day = unread()
+    if day:
+        _seen().write_text(day, encoding="utf-8")
+
+
 def has_today(today: date) -> bool:
     return (_briefs() / f"{today.isoformat()}.json").exists()
 

@@ -91,9 +91,17 @@
     void main() { uv = c; vec2 px = centre + c * radius;
       gl_Position = vec4(px / res * 2.0 - 1.0, 0.0, 1.0); gl_Position.y = -gl_Position.y; }`;
   const DISC_FRAG = `
-    precision mediump float; varying vec2 uv; uniform float beat, glow, halo;
+    precision mediump float; varying vec2 uv; uniform float beat, glow, halo, wave;
     void main() {
       float d = length(uv);
+      if (halo > 1.5) {                                            // news: gold rings spreading outward
+        float a = 0.0;
+        for (int i = 0; i < 2; i++) {
+          float w = fract(wave + float(i) * 0.5);
+          a += smoothstep(0.045, 0.0, abs(d - mix(0.42, 0.96, w))) * sin(w * 3.1416) * 0.85;
+        }
+        gl_FragColor = vec4(vec3(1.0, 0.82, 0.35) * a, a * 0.9); return;
+      }
       if (halo > 0.5) {                                            // soft dark cushion behind the whole core
         gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(1.0, 0.2, d) * 0.34); return;
       }
@@ -122,7 +130,7 @@
   // ---- behaviour ------------------------------------------------------------------------------
   const view = { mode: 'idle', x: 0, y: 0, r: IDLE_RADIUS, tx: 0, ty: 0, tr: IDLE_RADIUS, glow: 0.62, tglow: 0.62 };
   const live = { working: false, hover: false, asking: false, turn: -1, waits: 0, hidden: false,
-                 gpu: 0, load: 0, panel: null, painting: null, wasWorking: false, listening: false };
+                 gpu: 0, load: 0, panel: null, painting: null, wasWorking: false, listening: false, news: false };
   let W = 0, H = 0, dpr = 1, beatClock = 0, lastFrame = 0, lastTime = 0;
 
   function resize() {
@@ -184,13 +192,14 @@
     gl.drawArrays(gl.POINTS, 0, COUNT);
 
     drawDisc(view.r * 0.36 * (1 + b * 0.05), b, 0);
+    if (live.news && view.mode === 'idle') drawDisc(view.r * 1.62, b, 2, (now / 2800) % 1);
   }
-  function drawDisc(radius, b, halo) {
+  function drawDisc(radius, b, halo, wave) {
     gl.useProgram(disc);
     gl.bindBuffer(gl.ARRAY_BUFFER, discBuf);
     const c = gl.getAttribLocation(disc, 'c'); gl.enableVertexAttribArray(c); gl.vertexAttribPointer(c, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(D('res'), W, H); gl.uniform2f(D('centre'), view.x, view.y); gl.uniform1f(D('radius'), radius);
-    gl.uniform1f(D('beat'), b); gl.uniform1f(D('glow'), view.glow); gl.uniform1f(D('halo'), halo);
+    gl.uniform1f(D('beat'), b); gl.uniform1f(D('glow'), view.glow); gl.uniform1f(D('halo'), halo); gl.uniform1f(D('wave'), wave || 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -337,7 +346,7 @@
     clearTimeout(pollTimer);
     try {
       const s = await (await fetch('/pet/state', { cache: 'no-store' })).json();
-      live.working = s.working; live.gpu = s.gpu || 0;
+      live.working = s.working; live.gpu = s.gpu || 0; live.news = !!s.news;
       if (live.painting && !s.working) {                                   // painting has stopped
         const made = s.image && s.image !== live.painting;
         live.painting = null; live.wasWorking = false;
@@ -396,7 +405,7 @@
   document.getElementById('mic').addEventListener('click', speak);
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { live.hidden = document.hidden; });
-  window.maxioPet = { summon, dismiss, toggle, dropped, state: () => view.mode };
+  window.maxioPet = { summon, dismiss, toggle, dropped, state: () => view.mode, news: () => live.news };
 
   resize(); poll(); requestAnimationFrame(frame);
   if (new URLSearchParams(location.search).has('open')) summon();   // development: start called

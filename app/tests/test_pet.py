@@ -31,7 +31,7 @@ def test_page_is_bare_and_lists_the_apps():
 def test_state_reports_idle_engine(monkeypatch):
     s = page.state()
     assert set(s) == {"ready", "stage", "busy", "working", "phase", "gpu", "partial", "turn", "error", "failed",
-                      "image", "tps"}
+                      "image", "tps", "news"}
     assert 0.0 <= s["gpu"] <= 1.0
     assert s["busy"] is False and s["working"] is False and s["partial"] == ""
 
@@ -164,3 +164,28 @@ def test_dropped_files_go_where_they_belong(tmp_path, monkeypatch):
     (tmp_path / "btc.png").write_bytes(b"x" * 10)
     assert apps.do("drop", 1, path=str(tmp_path / "btc.png")) == {"ok": True, "turn": 5, "did": "chart.file"}
     assert seen == {"n": 10}
+
+
+def test_an_unread_brief_is_news_until_the_desk_is_looked_at(tmp_path, monkeypatch):
+    from maxio.desk import store
+    monkeypatch.setattr(store, "data_dir", lambda: tmp_path)
+    assert store.unread() == ""
+    store.save({"date": "2026-11-28"})
+    store.save({"date": "2026-11-29"})
+    assert store.unread() == "2026-11-29"
+    store.mark_seen()
+    assert store.unread() == ""
+    store.save({"date": "2026-11-30"})
+    assert store.unread() == "2026-11-30"
+
+
+def test_the_idle_pet_steps_aside_for_fullscreen_apps():
+    assert [shell.screen_is_taken(s) for s in (1, 2, 3, 4, 5, 7)] == [False, True, True, True, False, False]
+
+    class Fake(shell.Pet):
+        def __init__(self):
+            self._hwnd, self._open, self._away = 0, False, False
+
+    pet = Fake()
+    pet._step_aside(True)  # no window yet: nothing to hide
+    assert pet._away is False
