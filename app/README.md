@@ -68,6 +68,15 @@ Milestones done:
   bottom, caption bar, subtitle) turn a picture into a meme. The chat model leaves the GPU while
   a picture is painted and returns on the next question.
 
+- **The pet (trial)**: `python -m maxio --pet` runs maxio as a light core living on the desktop
+  instead of an app window. Idle, a small 3D core (WebGL points, beating like a heart) sits bottom
+  right in a frameless, see-through, always-on-top window. Ctrl + Space, a click or the tray icon
+  calls it: the window grows over the work area, the desktop dims softly and the apps appear on its
+  axes. A question typed there is answered by Private AI as free text with no box, and the beat
+  quickens while the GPU works. Esc sends it back. The other apps still open in a normal window.
+  `maxio/pet/shell.py` owns the window, shortcut and tray and starts the app as a windowless
+  server; `maxio/pet/page.py` and `assets/pet.js` are what it shows. Windows only.
+
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
 (PC Score, Private AI, Trading desk, the rig detail page) share a header where a mini core is the Home button and every app

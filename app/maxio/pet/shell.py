@@ -1,0 +1,204 @@
+"""The pet's body on the desktop: one frameless, see-through, always-on-top window.
+
+    python -m maxio --pet
+
+Idle, the window is a small square in the bottom right corner holding the core. Called
+(Ctrl + Space, a click on the core, or the tray icon), it grows to the whole work area, so
+the page can dim the desktop and lay text over it without any window frame. This process
+owns only the window, the global shortcut and the tray icon; everything else (AI, scores,
+news) runs in the maxio server it starts as a child, and the page talks to that.
+
+Windows only, by design of the tricks used: per-pixel transparency comes from a black form
+plus DWM "blur behind" with an empty region, the way Tauri-style overlay windows do it.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from ctypes import wintypes
+from dataclasses import dataclass
+
+from .. import runtime
+
+IDLE_SIZE = 200  # the idle window, a square around the core
+MARGIN = 18  # distance from the edges of the work area
+HOTKEY_ID = 1
+MOD_CONTROL, MOD_NOREPEAT, VK_SPACE, WM_HOTKEY = 0x0002, 0x4000, 0x20, 0x0312
+
+
+@dataclass(frozen=True)
+class Rect:
+    x: int
+    y: int
+    w: int
+    h: int
+
+
+def idle_rect(work: Rect) -> Rect:
+    """Where the idle window sits: bottom right of the work area (above the taskbar)."""
+    return Rect(work.x + work.w - IDLE_SIZE - MARGIN, work.y + work.h - IDLE_SIZE - MARGIN, IDLE_SIZE, IDLE_SIZE)
+
+
+def idle_spot(work: Rect) -> dict:
+    """The idle core's centre in the coordinates of the expanded window: the core flies from and to it."""
+    r = idle_rect(work)
+    return {"cx": r.x - work.x + r.w / 2, "cy": r.y - work.y + r.h / 2}
+
+
+def work_area() -> Rect:
+    rect = wintypes.RECT()
+    ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0)  # SPI_GETWORKAREA
+    return Rect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+
+
+class _BlurBehind(ctypes.Structure):
+    _fields_ = [("dwFlags", ctypes.c_ulong), ("fEnable", ctypes.c_int), ("hRgnBlur", ctypes.c_void_p),
+                ("fTransitionOnMaximized", ctypes.c_int)]
+
+
+def server_running(port: int) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/version", timeout=1.5) as r:
+            return r.status == 200 and r.read().decode("utf-8", "replace").startswith("maxio ")
+    except (OSError, ValueError):
+        return False
+
+
+def start_server(port: int) -> subprocess.Popen | None:
+    """Start the maxio server (no window of its own) unless one already answers on the port."""
+    if server_running(port):
+        return None
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    proc = subprocess.Popen(runtime.self_command("--browser", "--port", str(port)), creationflags=flags)
+    from ..ai.winjob import bind_to_this_process
+    bind_to_this_process(proc)  # the server never outlives the pet
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        if server_running(port):
+            return proc
+        if proc.poll() is not None:
+            break
+        time.sleep(0.3)
+    raise RuntimeError("The maxio server did not start")
+
+
+class Pet:
+    def __init__(self, port: int) -> None:
+        import webview
+        self._webview = webview
+        self._port = port
+        self._work = work_area()
+        self._hwnd = 0
+        spot = idle_rect(self._work)
+        self._window = webview.create_window(
+            "maxio", url=f"http://127.0.0.1:{port}/pet", width=spot.w, height=spot.h, x=spot.x, y=spot.y,
+            frameless=True, transparent=True, on_top=True, easy_drag=False, resizable=False, shadow=False,
+            js_api=self)
+        self._window.events.shown += lambda: threading.Timer(0.4, self._make_glass).start()
+
+    # ---- window tricks ------------------------------------------------------------------------
+    def _make_glass(self) -> None:
+        """Per-pixel transparency, and no taskbar button: the pet is not a window to switch to."""
+        from System import Action
+        from System.Drawing import Color
+        form = self._window.native
+
+        def apply() -> None:
+            form.BackColor = Color.Black
+            form.ShowInTaskbar = False
+            self._hwnd = form.Handle.ToInt64()
+            gdi = ctypes.windll.gdi32
+            gdi.CreateRectRgn.restype = ctypes.c_void_p
+            blur = _BlurBehind(0x1 | 0x2, 1, gdi.CreateRectRgn(0, 0, -1, -1), 0)
+            ctypes.windll.dwmapi.DwmEnableBlurBehindWindow(ctypes.c_void_p(self._hwnd), ctypes.byref(blur))
+
+        form.Invoke(Action(apply))
+        self.collapse()  # the exact idle spot (a new window is placed a few pixels off)
+
+    def _focus(self) -> None:
+        if self._hwnd:
+            ctypes.windll.user32.SetForegroundWindow(ctypes.c_void_p(self._hwnd))
+
+    # ---- called by the page (window.pywebview.api); names without "_" are exposed to it ----------
+    def expand(self) -> dict:
+        """Grow to the whole work area. Returns where the idle core was, in the new window."""
+        self._work = work_area()
+        self._window.move(self._work.x, self._work.y)
+        self._window.resize(self._work.w, self._work.h)
+        self._focus()
+        return idle_spot(self._work)
+
+    def idle_spot(self) -> dict:
+        return idle_spot(self._work)
+
+    def collapse(self) -> bool:
+        spot = idle_rect(self._work)
+        self._window.resize(spot.w, spot.h)
+        self._window.move(spot.x, spot.y)
+        return True
+
+    def open_app(self, path: str) -> bool:
+        """Open one of the app screens in an ordinary window (until it lives in the pet too)."""
+        if not isinstance(path, str) or not path.startswith("/") or "//" in path:
+            return False
+        self._webview.create_window("maxio", url=f"http://127.0.0.1:{self._port}{path}", width=1280, height=800)
+        return True
+
+    # ---- called from this process -----------------------------------------------------------------
+    def _toggle(self) -> None:
+        self._window.evaluate_js("window.maxioPet && maxioPet.toggle()")
+
+    def _quit(self) -> None:
+        for w in list(self._webview.windows):
+            w.destroy()
+
+
+def listen_for_hotkey(pet: Pet) -> None:
+    """Ctrl + Space anywhere in Windows calls the pet or sends it back."""
+    def loop() -> None:
+        user32 = ctypes.windll.user32
+        if not user32.RegisterHotKey(None, HOTKEY_ID, MOD_CONTROL | MOD_NOREPEAT, VK_SPACE):
+            return  # another program owns the shortcut; the tray icon and a click still work
+        msg = wintypes.MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            if msg.message == WM_HOTKEY and msg.wParam == HOTKEY_ID:
+                pet._toggle()
+
+    threading.Thread(target=loop, daemon=True, name="pet-hotkey").start()
+
+
+def start_tray(pet: Pet):
+    """The pet has no taskbar button, so the tray icon is how to call it by mouse and how to quit."""
+    try:
+        import pystray
+        from PIL import Image
+    except ImportError:
+        return None
+    image = Image.open(runtime.PACKAGE / "assets" / "maxio.ico")
+    menu = pystray.Menu(
+        pystray.MenuItem("Call maxio (Ctrl + Space)", lambda: pet._toggle(), default=True),
+        pystray.MenuItem("Open the classic window", lambda: pet.open_app("/")),
+        pystray.MenuItem("Quit maxio", lambda: pet._quit()))
+    icon = pystray.Icon("maxio", image, "maxio", menu)
+    icon.run_detached()
+    return icon
+
+
+def run(port: int = 8765) -> None:
+    import webview
+    server = start_server(port)
+    pet = Pet(port)
+    listen_for_hotkey(pet)
+    tray = start_tray(pet)
+    try:
+        webview.start()
+    finally:
+        if tray is not None:
+            tray.stop()
+        if server is not None and server.poll() is None:
+            server.terminate()

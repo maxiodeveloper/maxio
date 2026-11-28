@@ -9,6 +9,7 @@ dependencies = [
   "psutil>=5.9",
   "pypdf>=5",
   "pillow>=10",
+  "pystray>=0.19",
 ]
 
 [project.optional-dependencies]

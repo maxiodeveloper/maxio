@@ -18,6 +18,7 @@ from nicegui import app, ui
 from . import __version__, reports, runtime
 from . import (chart_screen, images_screen, rig_screen, screens, settings_screen,  # noqa: F401  page registration
                studio_screen)
+from .pet import page as pet_page  # noqa: F401  registers /pet and its small API
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .brand import LOCKUP_CSS, lockup_html
@@ -323,12 +324,18 @@ def run(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--brief", action="store_true",
                         help="make today's morning brief and exit (what the 06:30 scheduled task runs)")
+    parser.add_argument("--pet", action="store_true",
+                        help="live on the desktop as the light core instead of opening the app window")
     parser.add_argument("--version", action="version", version=f"maxio {__version__}")
     args = parser.parse_args(argv)
     PORT["value"] = args.port
     if args.brief:
         from .desk.__main__ import main as make_brief
         raise SystemExit(make_brief())
+    if args.pet:
+        from .pet import shell
+        shell.run(args.port)  # starts this same app as a windowless server and shows the pet
+        return
     if already_running(args.port):
         return
 
@@ -347,7 +354,8 @@ def run(argv: list[str] | None = None) -> None:
         dark=True,
         native=not args.browser,
         show=not args.browser,
-        window_size=(1280, 800),
+        # NiceGUI opens a native window whenever a size is given, so give one only in window mode.
+        window_size=None if args.browser else (1280, 800),
         port=args.port,
         reload=False,
         show_welcome_message=False,

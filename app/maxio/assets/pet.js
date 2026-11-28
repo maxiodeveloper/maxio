@@ -1,0 +1,296 @@
+// The pet: maxio's light core in real 3D (WebGL points), beating like a heart, and what it
+// does when called. Three states: "idle" (small, in its corner), "open" (centre of the
+// screen with the apps around it) and "answer" (moved aside, with the answer as free text).
+// The window itself is resized by the shell (pet/shell.py) through window.pywebview.api;
+// without a shell (a browser tab during development) the page simply uses the tab.
+(function () {
+  'use strict';
+  const canvas = document.getElementById('core');
+  const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+  const ring = document.getElementById('ring');
+  const askBox = document.getElementById('ask'), input = document.getElementById('q');
+  const phaseEl = document.getElementById('phase'), answerEl = document.getElementById('answer');
+  const IDLE_RADIUS = 58;
+
+  // ---- the core's body: filaments on a sphere around a hollow centre -------------------------
+  function mulberry(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function buildPoints() {
+    const R = mulberry(7), data = [];
+    const push = (x, y, z, t, size, phase) => data.push(x, y, z, t, size, phase);
+    for (let f = 0; f < 420; f++) {            // radial filaments, each a short curved run of points
+      const u = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+      const dx = s * Math.cos(a), dy = u, dz = s * Math.sin(a);
+      const bend = (R() - 0.5) * 0.5, r0 = 0.34 + R() * 0.08, r1 = r0 + 0.22 + Math.pow(R(), 0.8) * 0.5;
+      const phase = R() * 6.283, n = 5 + Math.floor(R() * 5);
+      for (let i = 0; i < n; i++) {
+        const k = i / (n - 1), r = r0 + (r1 - r0) * k, w = bend * k * k;
+        push((dx + dz * w) * r, dy * r, (dz - dx * w) * r, (r - 0.34) / 0.72, 1.6 + R() * 1.6, phase);
+      }
+    }
+    for (let i = 0; i < 520; i++) {            // a thin outer shell of dust for depth
+      const u = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - u * u), r = 0.82 + R() * 0.3;
+      push(s * Math.cos(a) * r, u * r, s * Math.sin(a) * r, (r - 0.34) / 0.72, 1.0 + R() * 1.2, R() * 6.283);
+    }
+    for (let s = 0; s < 26; s++) {             // swirl strands: arcs around random axes
+      const tilt = R() * Math.PI, turn = R() * Math.PI * 2, r = 0.42 + R() * 0.5, span = 0.5 + R() * 1.8;
+      const start = R() * 6.283, phase = R() * 6.283, n = 16 + Math.floor(span * 10);
+      for (let i = 0; i < n; i++) {
+        const a = start + span * i / n, x = Math.cos(a) * r, y0 = Math.sin(a) * r;
+        const y = y0 * Math.cos(tilt), z0 = y0 * Math.sin(tilt);
+        push(x * Math.cos(turn) - z0 * Math.sin(turn), y, x * Math.sin(turn) + z0 * Math.cos(turn),
+             (r - 0.34) / 0.72, 1.3 + R() * 1.0, phase);
+      }
+    }
+    return new Float32Array(data);
+  }
+
+  const VERT = `
+    attribute vec3 p; attribute float t; attribute float size; attribute float phase;
+    uniform vec2 res, centre; uniform float radius, time, beat, glow, dpr;
+    varying vec3 col; varying float alpha;
+    vec3 ramp(float k) {
+      vec3 c0 = vec3(1.0, 0.957, 0.831), c1 = vec3(1.0, 0.824, 0.353), c2 = vec3(0.969, 0.502, 0.118),
+           c3 = vec3(0.886, 0.267, 0.361), c4 = vec3(0.541, 0.165, 0.549), c5 = vec3(0.30, 0.20, 0.62);
+      k = clamp(k, 0.0, 1.0) * 5.0;
+      if (k < 1.0) return mix(c0, c1, k); if (k < 2.0) return mix(c1, c2, k - 1.0);
+      if (k < 3.0) return mix(c2, c3, k - 2.0); if (k < 4.0) return mix(c3, c4, k - 3.0);
+      return mix(c4, c5, k - 4.0);
+    }
+    void main() {
+      float ay = time * 0.22, ax = 0.38 + sin(time * 0.11) * 0.12;
+      // each beat pushes the filaments outward, the inner ones most
+      vec3 q = p * (1.0 + beat * 0.10 * (1.0 - t * 0.6) + sin(time * 0.9 + phase) * 0.012);
+      q = vec3(q.x * cos(ay) + q.z * sin(ay), q.y, -q.x * sin(ay) + q.z * cos(ay));
+      q = vec3(q.x, q.y * cos(ax) - q.z * sin(ax), q.y * sin(ax) + q.z * cos(ax));
+      float persp = 1.0 / (1.0 - q.z * 0.30);
+      vec2 px = centre + q.xy * radius * persp;
+      gl_Position = vec4(px / res * 2.0 - 1.0, 0.0, 1.0);
+      gl_Position.y = -gl_Position.y;
+      gl_PointSize = size * persp * dpr * max(radius / 90.0, 1.05);
+      col = ramp(t + 0.10 * sin(phase + time * 0.6));
+      float depth = 0.45 + 0.55 * smoothstep(-1.0, 1.0, q.z);     // far side dimmer
+      alpha = depth * (0.50 + 0.50 * glow) * (0.85 + 0.35 * beat) * (1.0 - 0.45 * t);
+    }`;
+  const FRAG = `
+    precision mediump float; varying vec3 col; varying float alpha;
+    void main() {
+      float d = length(gl_PointCoord - 0.5) * 2.0;
+      float a = smoothstep(1.0, 0.0, d) * alpha;
+      gl_FragColor = vec4(col * a, a * 0.92);                      // premultiplied: glows on dark, still visible on white
+    }`;
+  // The hollow centre and its bright rim, drawn as one screen-facing disc.
+  const DISC_VERT = `
+    attribute vec2 c; uniform vec2 res, centre; uniform float radius; varying vec2 uv;
+    void main() { uv = c; vec2 px = centre + c * radius;
+      gl_Position = vec4(px / res * 2.0 - 1.0, 0.0, 1.0); gl_Position.y = -gl_Position.y; }`;
+  const DISC_FRAG = `
+    precision mediump float; varying vec2 uv; uniform float beat, glow, halo;
+    void main() {
+      float d = length(uv);
+      if (halo > 0.5) {                                            // soft dark cushion behind the whole core
+        gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(1.0, 0.2, d) * 0.34); return;
+      }
+      float dark = smoothstep(1.0, 0.86, d) * 0.92;
+      float rim = smoothstep(0.10, 0.0, abs(d - 0.90)) * (0.55 + 0.45 * beat) * (0.6 + 0.4 * glow);
+      vec3 rimCol = vec3(1.0, 0.93, 0.80) * rim;
+      float a = max(dark, rim);
+      gl_FragColor = vec4(rimCol, a);                              // dark centre covers what is behind
+    }`;
+
+  function program(vs, fs) {
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  const points = buildPoints(), COUNT = points.length / 6;
+  const prog = program(VERT, FRAG), disc = program(DISC_VERT, DISC_FRAG);
+  const pointBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pointBuf); gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
+  const discBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, discBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const U = name => gl.getUniformLocation(prog, name), D = name => gl.getUniformLocation(disc, name);
+
+  // ---- behaviour ------------------------------------------------------------------------------
+  const view = { mode: 'idle', x: 0, y: 0, r: IDLE_RADIUS, tx: 0, ty: 0, tr: IDLE_RADIUS, glow: 0.62, tglow: 0.62 };
+  const live = { working: false, hover: false, asking: false, turn: -1, waits: 0, hidden: false };
+  let W = 0, H = 0, dpr = 1, beatClock = 0, lastFrame = 0, lastTime = 0;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (view.mode === 'idle') { view.x = view.tx = W / 2; view.y = view.ty = H / 2; }
+    else place();
+  }
+  function openRadius() { return Math.max(110, Math.min(W, H) * 0.155); }
+
+  function place() {                 // where the core and everything around it belong in this mode
+    const R = openRadius();
+    if (view.mode === 'answer') { view.tx = W * 0.30; view.ty = H * 0.46; view.tr = R * 0.92; }
+    else { view.tx = W / 2; view.ty = H * 0.46; view.tr = R; }
+    for (const el of ring.querySelectorAll('.app')) {
+      el.style.left = (W / 2 + parseFloat(el.dataset.x) * R * 2.15) + 'px';
+      el.style.top = (H * 0.46 + parseFloat(el.dataset.y) * R * 1.62) + 'px';
+      el.style.opacity = view.mode === 'answer' ? '0' : '';
+      el.style.pointerEvents = view.mode === 'answer' ? 'none' : '';
+    }
+    askBox.style.left = view.tx + 'px';
+    askBox.style.top = (view.ty + R * (view.mode === 'answer' ? 1.35 : 2.25)) + 'px';
+    answerEl.style.left = (W * 0.30 + R * 1.5) + 'px';
+    answerEl.style.top = Math.max(60, H * 0.46 - Math.min(H * 0.32, 300)) + 'px';
+  }
+
+  function beat(t, period) {          // lub-dub: two close pulses, then rest
+    const x = (t % period) / period, g = (c, w) => Math.exp(-Math.pow((x - c) / w, 2));
+    return Math.min(1, g(0.08, 0.045) + 0.62 * g(0.26, 0.055));
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const fps = view.mode === 'idle' ? 24 : (live.working ? 30 : 60);   // the GPU has better things to do
+    if (live.hidden || now - lastFrame < 1000 / fps - 1) return;
+    const dt = Math.min(0.1, (now - lastTime) / 1000 || 0); lastFrame = lastTime = now;
+    const ease = 1 - Math.exp(-dt * 6.5);
+    view.x += (view.tx - view.x) * ease; view.y += (view.ty - view.y) * ease; view.r += (view.tr - view.r) * ease;
+    view.tglow = live.working ? 1.0 : (view.mode !== 'idle' ? 0.85 : (live.hover ? 0.95 : 0.62));
+    view.glow += (view.tglow - view.glow) * ease;
+    beatClock += dt;
+    const b = beat(beatClock, live.working ? 0.55 : (view.mode === 'idle' ? 1.35 : 1.0));
+
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    drawDisc(view.r * 1.32, b, 1);            // the cushion keeps the core readable on any wallpaper
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, pointBuf);
+    const attr = (name, n, off) => { const loc = gl.getAttribLocation(prog, name); gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 24, off); };
+    attr('p', 3, 0); attr('t', 1, 12); attr('size', 1, 16); attr('phase', 1, 20);
+    gl.uniform2f(U('res'), W, H); gl.uniform2f(U('centre'), view.x, view.y); gl.uniform1f(U('radius'), view.r);
+    gl.uniform1f(U('time'), now / 1000); gl.uniform1f(U('beat'), b); gl.uniform1f(U('glow'), view.glow); gl.uniform1f(U('dpr'), dpr);
+    gl.drawArrays(gl.POINTS, 0, COUNT);
+
+    drawDisc(view.r * 0.36 * (1 + b * 0.05), b, 0);
+  }
+  function drawDisc(radius, b, halo) {
+    gl.useProgram(disc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, discBuf);
+    const c = gl.getAttribLocation(disc, 'c'); gl.enableVertexAttribArray(c); gl.vertexAttribPointer(c, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(D('res'), W, H); gl.uniform2f(D('centre'), view.x, view.y); gl.uniform1f(D('radius'), radius);
+    gl.uniform1f(D('beat'), b); gl.uniform1f(D('glow'), view.glow); gl.uniform1f(D('halo'), halo);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // ---- talking to the shell and the app ---------------------------------------------------------
+  const shell = () => (window.pywebview && window.pywebview.api) || null;
+  async function summon() {
+    if (view.mode !== 'idle') { input.focus(); return; }
+    let from = null;
+    if (shell()) from = await shell().expand();        // the window grows to the whole screen first
+    resize();
+    view.mode = 'open';
+    if (from && from.cx != null) { view.x = from.cx; view.y = from.cy; }   // start where the idle core was
+    view.r = IDLE_RADIUS; place();
+    document.body.classList.add('open');
+    setTimeout(() => input.focus(), 350);
+    poll();
+  }
+  async function dismiss() {
+    if (view.mode === 'idle') return;
+    const back = shell() ? await shell().idle_spot() : null;
+    document.body.classList.remove('open'); answerEl.classList.remove('on'); input.blur();
+    view.mode = 'idle'; view.tr = IDLE_RADIUS;
+    view.tx = back ? back.cx : W / 2; view.ty = back ? back.cy : H / 2;
+    setTimeout(async () => {
+      if (view.mode !== 'idle') return;
+      if (shell()) await shell().collapse();
+      resize(); view.x = view.tx = W / 2; view.y = view.ty = H / 2; view.r = IDLE_RADIUS;
+    }, 520);
+  }
+  function toggle() { view.mode === 'idle' ? summon() : dismiss(); }
+
+  function render(text) {             // a little Markdown: bold, paragraphs, line breaks, bullets
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return esc(text).split(/\n{2,}/).map(par =>
+      '<p>' + par.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^[-*] /gm, '• ').replace(/^#+ /gm, '')
+        .replace(/\n/g, '<br>') + '</p>').join('');
+  }
+  function showAnswer(text) {
+    if (view.mode !== 'answer') { view.mode = 'answer'; place(); }
+    answerEl.innerHTML = render(text);
+    answerEl.classList.toggle('on', text.length > 0);
+    answerEl.scrollTop = answerEl.scrollHeight;
+  }
+
+  function ask() {
+    const question = input.value.trim();
+    if (!question || live.asking) return;
+    live.asking = true; live.waits = 0; live.turn = -1; phaseEl.textContent = 'Thinking…';
+    send(question);
+  }
+  async function send(question) {
+    let reply;
+    try {
+      reply = await (await fetch('/pet/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question }) })).json();
+    } catch (e) { reply = { ok: false, error: 'maxio is not answering. Is it still running?' }; }
+    if (reply.ok) { live.turn = reply.turn; input.value = ''; showAnswer(''); return; }
+    if (reply.wait && live.waits++ < 60 && view.mode !== 'idle') {
+      phaseEl.textContent = reply.error + '…'; setTimeout(() => send(question), 1500); return;
+    }
+    live.asking = false; phaseEl.textContent = reply.error || 'Something went wrong.';
+  }
+
+  let pollTimer = 0;
+  async function poll() {
+    clearTimeout(pollTimer);
+    try {
+      const s = await (await fetch('/pet/state', { cache: 'no-store' })).json();
+      live.working = s.working;
+      if (live.asking && live.turn >= 0) {
+        if (s.partial) showAnswer(s.partial);
+        if (s.turn !== live.turn) {            // the answer is complete
+          live.asking = false; live.turn = -1;
+          phaseEl.textContent = s.error ? s.error : (s.tps ? s.tps.toFixed(0) + ' tok/s · on this PC' : '');
+        } else phaseEl.textContent = (s.phase && s.phase !== 'Writing' ? s.phase : 'Writing') + '…';
+      }
+    } catch (e) { live.working = false; }
+    pollTimer = setTimeout(poll, view.mode === 'idle' ? 1500 : 250);
+  }
+
+  // ---- wiring -----------------------------------------------------------------------------------
+  for (const app of window.MAXIO_APPS || []) {
+    const el = document.createElement('div');
+    el.className = 'app' + (app.path ? '' : ' soon');
+    el.dataset.x = app.at[0]; el.dataset.y = app.at[1];
+    el.innerHTML = app.label + '<small>' + app.hint + '</small>';
+    if (app.path) el.addEventListener('click', async () => {
+      if (shell()) await shell().open_app(app.path); else window.open(app.path, '_blank');
+      dismiss();
+    });
+    ring.insertBefore(el, askBox);
+  }
+  canvas.addEventListener('click', e => {
+    const near = Math.hypot(e.clientX - view.x, e.clientY - view.y) < view.r * 1.15;
+    if (view.mode === 'idle') summon(); else if (near) input.focus(); else dismiss();
+  });
+  canvas.addEventListener('mousemove', e => { live.hover = Math.hypot(e.clientX - view.x, e.clientY - view.y) < view.r * 1.4; });
+  canvas.addEventListener('mouseleave', () => { live.hover = false; });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') dismiss(); });
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => { live.hidden = document.hidden; });
+  window.maxioPet = { summon, dismiss, toggle, state: () => view.mode };
+
+  resize(); poll(); requestAnimationFrame(frame);
+  if (new URLSearchParams(location.search).has('open')) summon();   // development: start called
+})();
