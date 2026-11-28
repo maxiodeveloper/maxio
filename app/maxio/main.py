@@ -16,18 +16,16 @@ from fastapi.responses import HTMLResponse
 from nicegui import app, ui
 
 from . import __version__
-from . import chart_screen, screens  # noqa: F401  registers the /score, /ai, /desk and /desk/chart pages
+from . import chart_screen, rig_screen, screens  # noqa: F401  registers /score, /ai, /desk, /desk/chart, /rig
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .brand import LOCKUP_CSS, lockup_html
-from .hardware import Rig
 from .desk import store as desk_store
 from .desk.card import brief_card_page
 from .home import ai_label, brief_label, greeting, name_from_memories, rig_line, score_label, short_gpu
 from .score import store as score_store
 from .score.card import card_page
 from .state import AI, DESK, PORT, RIG, TELEMETRY, start_auto_brief
-from .tiers import tier_for
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
@@ -158,70 +156,6 @@ html, body { background: var(--mx-void); color: var(--mx-text); font-family: var
 """
 
 
-def _gb(value: float) -> str:
-    """Marketing-style size: 7.98 GiB -> '8', 31.8 GiB -> '32', 0.13 -> '0.1'."""
-    return f"{round(value)}" if value >= 1 else f"{value:.1f}"
-
-
-def header_html(active: str) -> str:
-    def link(href: str, label: str, key: str) -> str:
-        return f'<a href="{href}" class="{"on" if key == active else ""}">{label}</a>'
-
-    return f"""
-<header class="mx-bar">
-  <div class="left">{lockup_html()}
-    <nav class="mx-nav">{link("/", "Home", "home")}{link("/score", "PC Score", "score")}{link("/ai", "Private AI", "ai")}{link("/rig", "Rig", "rig")}</nav></div>
-  <div class="meta"><span><i class="mx-dot"></i>Runs on this PC · 0 bytes sent</span><span>v{__version__}</span></div>
-</header>"""
-
-
-def render(rig: Rig) -> str:
-    gpu = rig.main_gpu
-    if gpu:
-        tier = tier_for(gpu.vram_gb)
-        gpu_name = escape(gpu.name)
-        gpu_sub = escape(f"{gpu.vendor} · driver {gpu.driver}" if gpu.driver else gpu.vendor)
-        vram = _gb(gpu.vram_gb)
-    else:
-        tier = tier_for(0)
-        gpu_name, gpu_sub, vram = "No graphics card found", "maxio will run on the CPU", "0"
-
-    others = [g for g in rig.gpus if g is not gpu]
-    others_html = ""
-    if others:
-        rows = "".join(f"<div class='d'>{escape(g.name)} · {_gb(g.vram_gb)} GB</div>" for g in others)
-        others_html = f"<div class='mx-card'><h3>Other graphics</h3>{rows}</div>"
-
-    # On Windows psutil reports the base clock, not boost, so label it as base.
-    ghz = f" · base {rig.cpu_max_mhz / 1000:.1f} GHz" if rig.cpu_max_mhz else ""
-    fins = "".join(f"<i style='height:{h}%'></i>" for h in (30, 55, 42, 70, 48, 88, 62, 100, 74, 52, 66, 38))
-
-    return f"""
-<div class="mx">
-  {header_html("rig")}
-  <main class="mx-main">
-    <section class="mx-hero">
-      <div class="mx-eyebrow">Your rig</div>
-      <h1 class="mx-gpu">{gpu_name}</h1>
-      <div class="mx-sub">{gpu_sub}</div>
-      <div class="mx-vram"><b>{vram} GB</b><span>VRAM</span></div>
-      <div class="mx-gauge" title="How much of maxio this card unlocks"><i style="width:{tier.fit * 100:.0f}%;--fit:{tier.fit}"></i></div>
-      <div class="mx-tier"><strong>{escape(tier.level)}</strong><p>{escape(tier.text)}</p></div>
-      <div class="mx-fins" aria-hidden="true">{fins}</div>
-    </section>
-    <aside class="mx-side">
-      <div class="mx-card"><h3>Processor</h3><div class="v">{escape(rig.cpu_name)}</div>
-        <div class="d">{rig.cpu_cores} cores · {rig.cpu_threads} threads{ghz}</div></div>
-      <div class="mx-card"><h3>Memory</h3><div class="v">{_gb(rig.ram_gb)} GB RAM</div></div>
-      <div class="mx-card"><h3>System</h3><div class="v">{escape(rig.os_name)}</div></div>
-      {others_html}
-    </aside>
-  </main>
-  <footer class="mx-foot"><b>Max out your machine.</b><span>Next: measure it in the PC Score tab.</span></footer>
-</div>
-"""
-
-
 def _tokens() -> str:
     return TOKENS.read_text(encoding="utf-8") if TOKENS.exists() else ""
 
@@ -248,12 +182,6 @@ def card_route(run_id: str):
     if not run:
         return HTMLResponse("not found", status_code=404)
     return HTMLResponse(card_page(run, _tokens()))
-
-
-@ui.page("/rig")
-def rig_page() -> None:
-    _head()
-    ui.html(render(RIG), sanitize=False).classes("w-full")
 
 
 HOME_STYLE = """

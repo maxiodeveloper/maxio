@@ -44,7 +44,7 @@ Milestones done:
 
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
-(PC Score, Private AI, Trading desk) share a header where a mini core is the Home button and every app
+(PC Score, Private AI, Trading desk, the rig detail page) share a header where a mini core is the Home button and every app
 is a small form. Drawing: `maxio/assets/ui/core.js`, placed by `assets/home.js` and
 `assets/screens.js`. UI text uses Geist, numbers Geist Mono, both bundled in
 `maxio/assets/ui/fonts/` (SIL OFL); the wordmark keeps Archivo. Live GPU load and VRAM
@@ -118,6 +118,7 @@ that case maxio uses `%USERPROFILE%\.maxio\` instead.
 - `maxio/brand.py`: the rising-m logo as inline SVG (same path as `website/components/Wordmark.tsx`).
 - `maxio/desk/`: Trading desk (`feeds.py`, `coins.py`, `brief.py`, `store.py`, `card.py` for the morning brief; `chart.py` for the chart reader's prompts, image preparation and history; `shape.py` measures candles, swings and the pattern).
 - `maxio/screens.py`: the PC Score, Private AI and Morning brief screens; `maxio/chart_screen.py`: the Chart reader screen.
+- `maxio/rig_screen.py`: the rig detail screen (`/rig`): graphics card, VRAM tier, live load, the rest of the rig.
 - `maxio/main.py`: the window, home screen and startup.
 - `evals/chart_cases.py`: ten synthetic chart screenshots and the grader for the chart reader (`make`, `run`).
 - `maxio/assets/`: Archivo font (latin subset, SIL OFL), app icon (`maxio.ico`, made from `brand/kit/maxio-app-icon.png`) and its SVG source.

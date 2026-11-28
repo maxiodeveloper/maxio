@@ -31,6 +31,7 @@
     if (which === 'score') mx.form(300, 470 - 72, 170, { state: 'ready', kind: 'burst', density: 1600 });
     if (which === 'ai') mx.form(1290, 92, 54, { state: 'ready', kind: 'swirl' });
     if (which === 'trading') mx.form(1237, 70, 44, { state: 'ready', kind: 'grid', density: 520 });
+    if (which === 'rig') mx.core(300, 470 - 72, { scale: .62, fibres: 2200 });  // the core is the PC itself
   }
 
   // Sub-scores as light streams: full length (420 px) is 2,100 points.
