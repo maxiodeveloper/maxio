@@ -45,6 +45,8 @@ html, body { overflow: hidden; background: var(--ui-void) !important; }
 .live { position: absolute; right: 28px; top: 0; height: 72px; display: flex; align-items: center; gap: 18px;
   font-size: 12px; color: var(--ui-muted); }
 .live .num { color: var(--ui-text-2); }
+.live a.gear { color: var(--ui-muted); text-decoration: none; }
+.live a.gear:hover { color: var(--ui-text); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-ok); display: inline-block; margin-right: 7px; }
 .q-btn.mxq { height: 38px; padding: 0 18px; border-radius: 999px !important; text-transform: none; font: 500 14px var(--ui-font);
   letter-spacing: 0; box-shadow: none !important; min-height: 38px; }
@@ -149,7 +151,7 @@ def header(active: str):
 def live_html() -> str:
     gpu = RIG.main_gpu
     line = escape(rig_line(TELEMETRY.latest(), gpu.vram_gb if gpu else 0))
-    return f"<div class='live'><span class='num'>{line}</span><span title='The AI runs on this PC. Nothing about you is sent.'><i class='dot'></i>Offline AI</span></div>"
+    return f"<div class='live'><span class='num'>{line}</span><span title='The AI runs on this PC. Nothing about you is sent.'><i class='dot'></i>Offline AI</span><a href='/settings' class='gear'>Settings</a></div>"
 
 
 def _start_js(active: str) -> str:

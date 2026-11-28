@@ -7,6 +7,7 @@ import threading
 import time
 from datetime import datetime
 
+from . import runtime, settings, update
 from .ai.server import installed
 from .ai.service import AiService
 from .desk import store as desk_store
@@ -111,3 +112,63 @@ def start_auto_brief(check_every: float = 300) -> None:
             time.sleep(check_every)
 
     threading.Thread(target=loop, daemon=True).start()
+
+
+class Updater:
+    """Looks for a newer maxio in the background and downloads its installer, ready to run.
+    Status: idle, checking, current, downloading, ready or error."""
+
+    def __init__(self) -> None:
+        self.status, self.error = "idle", ""
+        self.release: update.Release | None = None
+        self.installer = None
+        self.done = self.total = 0
+        self._lock = threading.Lock()
+
+    def check(self) -> None:
+        with self._lock:
+            if self.status in ("checking", "downloading"):
+                return
+            self.status, self.error = "checking", ""
+        threading.Thread(target=self._run, daemon=True, name="update").start()
+
+    def _run(self) -> None:
+        try:
+            release = update.check()
+            settings.put("last_update_check", datetime.now().astimezone().isoformat(timespec="seconds"))
+            if release is None:
+                self.status = "current"
+                return
+            self.release, self.status = release, "downloading"
+
+            def progress(done: int, total: int) -> None:
+                self.done, self.total = done, total
+
+            self.installer = update.download(release, progress)  # resumes after a dropped connection
+            self.status = "ready"
+        except OSError as exc:
+            self.status, self.error = "error", f"Could not reach the update server ({exc.__class__.__name__}). Try again later."
+        except Exception as exc:
+            self.status, self.error = "error", str(exc)
+
+    def start_auto(self, delay: float = 30) -> None:
+        """Once per day, a little after the window opens, unless the user switched it off."""
+        def later() -> None:
+            time.sleep(delay)
+            if settings.get("update_check") and update.due(settings.get("last_update_check"),
+                                                          datetime.now().astimezone()):
+                self.check()
+
+        threading.Thread(target=later, daemon=True, name="update-auto").start()
+
+    def install(self) -> str:
+        """Start the downloaded installer. Returns '' when the app should now quit, else why not."""
+        if self.status != "ready" or not self.installer:
+            return "No update is ready"
+        if not runtime.frozen():
+            return "This copy runs from source code. Updates install into the installed app."
+        update.launch_installer(self.installer)
+        return ""
+
+
+UPDATE = Updater()

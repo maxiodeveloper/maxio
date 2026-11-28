@@ -15,8 +15,8 @@ from pathlib import Path
 from fastapi.responses import HTMLResponse
 from nicegui import app, ui
 
-from . import __version__, runtime
-from . import chart_screen, rig_screen, screens  # noqa: F401  registers /score, /ai, /desk, /desk/chart, /rig
+from . import __version__, reports, runtime
+from . import chart_screen, rig_screen, screens, settings_screen  # noqa: F401  these register their pages
 from .ai.catalog import pick_model
 from .ai.server import installed
 from .brand import LOCKUP_CSS, lockup_html
@@ -25,7 +25,7 @@ from .desk.card import brief_card_page
 from .home import ai_label, brief_label, greeting, name_from_memories, rig_line, score_label, short_gpu
 from .score import store as score_store
 from .score.card import card_page
-from .state import AI, DESK, PORT, RIG, TELEMETRY, start_auto_brief
+from .state import AI, DESK, PORT, RIG, TELEMETRY, UPDATE, start_auto_brief
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
@@ -237,12 +237,16 @@ def home_page() -> None:
     gpu = RIG.main_gpu
     vram = gpu.vram_gb if gpu else 0.0
 
+    update_pill = (f'<a href="/settings" style="color:var(--mx-heat-4);text-decoration:none">'
+                   f'Update {escape(UPDATE.release.version)} is ready</a>'
+                   if UPDATE.status == "ready" and UPDATE.release else "")
+
     with ui.element("div").classes("mx-home"):
         with ui.element("div").classes("mx-stage"):
             ui.html("<canvas id='mx-core' aria-hidden='true'></canvas>", sanitize=False)
             ui.html(f"""
 <div class="mx-top">{lockup_html("mx-rise-home", "21px")}
-  <div class="meta"><span><i class="mx-dot"></i>Offline AI · nothing about you is sent</span><span>v{__version__}</span></div></div>
+  <div class="meta"><span><i class="mx-dot"></i>Offline AI · nothing about you is sent</span>{update_pill}<a href="/settings" title="Settings" style="color:inherit;text-decoration:none">v{__version__} · Settings</a></div></div>
 <div class="mx-hello"><h1>{escape(greeting(now, name))}</h1>
   <p>maxio sits at the centre of your PC. Every app is linked to it. Open one to start.</p></div>
 <div class="mx-lab dim" style="left:1290px;top:516px">On-chain guard<small>Release 2</small></div>
@@ -325,8 +329,11 @@ def run(argv: list[str] | None = None) -> None:
     if already_running(args.port):
         return
 
+    reports.install_hooks()  # crashes are written to the reports folder on this PC, never sent
+    app.on_exception(lambda exc: reports.record(exc, "screen"))
     app.add_static_files("/assets", ASSETS)
     app.on_shutdown(AI.stop)  # never leave llama-server running after the window closes
+    UPDATE.start_auto()  # one small file a day says whether a newer version exists (Settings can stop it)
     start_auto_brief()  # today's morning brief, if the window is open after 06:00 and it is missing
     ui.run(
         # Only this PC may connect. NiceGUI's default for browser mode is 0.0.0.0, which

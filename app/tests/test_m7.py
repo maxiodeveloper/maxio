@@ -126,3 +126,12 @@ def test_report_text_and_issue_link(home):
     assert text.startswith(f"maxio {r['version']}") and "Where: Chart reader" in text and "RuntimeError" in text
     url = reports.issue_url(r)
     assert url.startswith("https://github.com/maxiodeveloper/maxio/issues/new?title=") and len(url) < 8000
+
+
+def test_settings_screen_labels(home):
+    from maxio import settings_screen
+    assert settings_screen.size_label(8_000_000_000) == "8.0 GB"
+    assert settings_screen.size_label(42_000_000) == "42 MB"
+    assert settings_screen.size_label(120_000) == "120 KB"
+    line, button = settings_screen.update_status()
+    assert line == "Not checked yet." and button == "Check now"
