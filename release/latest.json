@@ -1,7 +1,7 @@
 {
-  "version": "0.8.0",
-  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.8.0/maxio-setup-0.8.0.exe",
-  "sha256": "c45f91ba47e2c50a5c294e7cbf10e1056bcf4b15bbcd1a4aa7245bb49e0c1d8e",
-  "size": 35822531,
-  "notes": "maxio becomes a desktop pet: light core, voice, drop a file, pictures."
+  "version": "0.8.1",
+  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.8.1/maxio-setup-0.8.1.exe",
+  "sha256": "3ce8b099c553b66d7e4472d5248b776fb2be9cbb141c625f8e903f127704c371",
+  "size": 38996264,
+  "notes": "The model download is offered in the pet, scanned PDFs are read, and the core can be dragged."
 }

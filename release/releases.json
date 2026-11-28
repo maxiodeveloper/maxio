@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.8.1",
+    "date": "2026-11-29",
+    "stage": "alpha",
+    "file": "maxio-setup-0.8.1.exe",
+    "size": 38996264,
+    "sha256": "3ce8b099c553b66d7e4472d5248b776fb2be9cbb141c625f8e903f127704c371",
+    "summary": "Three fixes from the first real installs: the model download, scanned PDFs, and a core you can move.",
+    "changes": [
+      "After installing, maxio now tells you it needs its AI model (about 5 GB, once) and downloads it with one click, showing progress. Before, it said nothing.",
+      "Scanned PDFs can be read: drop one onto the core and the vision model reads its first 6 pages, then sums them up.",
+      "Drag the core anywhere on the screen. It stays where you put it, and the tray menu can send it back to its corner."
+    ]
+  },
+  {
     "version": "0.8.0",
     "date": "2026-11-29",
     "stage": "alpha",
