@@ -1,0 +1,19 @@
+[
+  {
+    "version": "0.7.0",
+    "date": "2026-11-28",
+    "stage": "alpha",
+    "file": "maxio-setup-0.7.0.exe",
+    "size": 35244359,
+    "sha256": "35ed87a6805a6abf514619ae5e6ee668ec836d75efeeeb75476307c38ec3358c",
+    "summary": "The first alpha you can install. Everything runs on your own graphics card.",
+    "changes": [
+      "PC Score: a 45-second benchmark, a score, what your rig can run, and an opt-in leaderboard of the week's top rigs.",
+      "Private AI: an offline chat assistant with several chats, memory across chats and PDF reading.",
+      "Trading desk: a morning news brief for your coins and a chart reader that explains a pasted screenshot.",
+      "Creative studio: turn a recording into a timestamped transcript and a summary.",
+      "Settings: version and update check, error reports that stay on your PC, and a list of everything that uses the network.",
+      "Works on AMD, NVIDIA and Intel graphics cards through Vulkan. No CUDA needed."
+    ]
+  }
+]

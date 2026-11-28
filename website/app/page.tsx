@@ -151,6 +151,7 @@ export default function Home() {
             <a href="#earn">Earn</a>
             <a href="#privacy">Privacy</a>
             <a href="#faq">FAQ</a>
+            <a href="/download">Download</a>
           </nav>
           <a className="btn btn-primary btn-small" href={X_URL} target="_blank" rel="noopener noreferrer">
             <XLogo /> Follow on X

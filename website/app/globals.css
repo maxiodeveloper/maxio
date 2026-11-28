@@ -395,3 +395,32 @@ p { margin: 0; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }
+
+/* ---------- Download page ---------- */
+.dl-hero { padding-block: clamp(64px, 8vw, 104px) 0; }
+.dl-hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px);
+  align-items: center; padding-bottom: clamp(56px, 7vw, 88px); }
+.dl-hero-copy { display: grid; gap: 20px; justify-items: start; }
+.dl-title { font-size: clamp(2.4rem, 4.6vw, 3.6rem); font-weight: 750; line-height: 1.05; letter-spacing: -0.025em;
+  font-stretch: var(--mx-width-max, 112%); }
+.dl-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.dl-actions svg { width: 20px; height: 20px; }
+.dl-file { font-size: var(--mx-step--1); color: var(--mx-faint); line-height: 1.7; overflow-wrap: anywhere; }
+.dl-file code { font-family: var(--mx-mono, ui-monospace, Consolas, monospace); font-size: 0.78rem; color: var(--mx-muted); }
+.dl-needs { margin: 0; display: grid; border: 1px solid rgb(230 235 242 / 0.14); border-radius: var(--radius);
+  background: rgb(230 235 242 / 0.03); }
+.dl-needs > div { display: grid; gap: 4px; padding: 16px 20px; border-bottom: 1px solid rgb(230 235 242 / 0.1); }
+.dl-needs > div:last-child { border-bottom: 0; }
+.dl-needs dt { font-size: var(--mx-step--1); color: var(--mx-faint); font-weight: 600; }
+.dl-needs dd { margin: 0; color: var(--mx-text); font-weight: 600; }
+.dl-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dl-note { margin-top: 28px; max-width: 78ch; }
+.dl-log ul { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--ink-2); line-height: 1.55; }
+.dl-log p { color: var(--ink-2); margin: 12px 0; }
+.dl-earlier { margin-top: 40px; display: grid; gap: 14px; }
+.dl-earlier h3 { font-size: 1.25rem; font-weight: 700; }
+.dl-earlier summary { display: flex; justify-content: space-between; gap: 16px; cursor: pointer; font-weight: 650; }
+.dl-earlier summary a { color: var(--accent-ink); font-weight: 600; }
+@media (max-width: 860px) {
+  .dl-hero-grid, .dl-steps { grid-template-columns: 1fr; }
+}

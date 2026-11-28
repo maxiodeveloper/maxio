@@ -18,19 +18,20 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   {
     title: "Product",
     links: [
-      ["Apps", "#apps"],
-      ["Trading desk", "#desk"],
-      ["How it works", "#how"],
-      ["Earn and spend", "#earn"],
+      ["Download", "/download"],
+      ["Apps", "/#apps"],
+      ["Trading desk", "/#desk"],
+      ["How it works", "/#how"],
+      ["Earn and spend", "/#earn"],
     ],
   },
   {
     title: "Trust",
     links: [
-      ["Privacy", "#privacy"],
-      ["Hardware", "#hardware"],
-      ["Roadmap", "#roadmap"],
-      ["FAQ", "#faq"],
+      ["Privacy", "/#privacy"],
+      ["Hardware", "/#hardware"],
+      ["Roadmap", "/#roadmap"],
+      ["FAQ", "/#faq"],
     ],
   },
   {
