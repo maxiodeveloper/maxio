@@ -42,6 +42,14 @@ Milestones done:
   in `charts\` on this PC. `evals/chart_cases.py` draws ten test charts with known patterns
   and levels and grades the reader: 10/10.
 
+- **M7 Closed alpha** (packaging): the app is frozen with PyInstaller into a windowless
+  `maxio.exe` and wrapped by an Inno Setup installer (`packaging/`, per-user, no administrator
+  prompt). Settings (`/settings`) shows the version, looks for a newer one once a day (one small
+  public file, can be switched off), downloads it in the background with a SHA-256 check and
+  installs it on the user's click. Crashes are saved as reports on the PC with the user name
+  scrubbed from paths; nothing is sent, the user can read a report and share it themselves.
+  The rig detail page (`/rig`) moved to the light core design.
+
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
 (PC Score, Private AI, Trading desk, the rig detail page) share a header where a mini core is the Home button and every app
@@ -50,7 +58,8 @@ is a small form. Drawing: `maxio/assets/ui/core.js`, placed by `assets/home.js` 
 `maxio/assets/ui/fonts/` (SIL OFL); the wordmark keeps Archivo. Live GPU load and VRAM
 come from Windows performance counters (`maxio/telemetry.py`).
 
-Nothing is sent anywhere except the one-time downloads from GitHub and Hugging Face.
+Nothing about the user is sent anywhere. The network is used for the one-time downloads from GitHub and
+Hugging Face, public news headlines for the morning brief, and the daily update check (Settings lists these).
 
 ## Run
 
@@ -119,6 +128,9 @@ that case maxio uses `%USERPROFILE%\.maxio\` instead.
 - `maxio/desk/`: Trading desk (`feeds.py`, `coins.py`, `brief.py`, `store.py`, `card.py` for the morning brief; `chart.py` for the chart reader's prompts, image preparation and history; `shape.py` measures candles, swings and the pattern).
 - `maxio/screens.py`: the PC Score, Private AI and Morning brief screens; `maxio/chart_screen.py`: the Chart reader screen.
 - `maxio/rig_screen.py`: the rig detail screen (`/rig`): graphics card, VRAM tier, live load, the rest of the rig.
+- `maxio/settings_screen.py`, `maxio/settings.py`, `maxio/update.py`, `maxio/reports.py`: Settings, the update check and local error reports.
+- `maxio/runtime.py`: paths and commands that differ between a checkout and the installed app.
+- `packaging/`: PyInstaller spec, Inno Setup script, build script and release notes for maintainers.
 - `maxio/main.py`: the window, home screen and startup.
 - `evals/chart_cases.py`: ten synthetic chart screenshots and the grader for the chart reader (`make`, `run`).
 - `maxio/assets/`: Archivo font (latin subset, SIL OFL), app icon (`maxio.ico`, made from `brand/kit/maxio-app-icon.png`) and its SVG source.
