@@ -1,7 +1,7 @@
 {
   "version": "0.7.0",
-  "url": "",
-  "sha256": "",
-  "size": 0,
-  "notes": "No public installer yet. When one is released, this file names its version, download address and SHA-256."
+  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.7.0/maxio-setup-0.7.0.exe",
+  "sha256": "35ed87a6805a6abf514619ae5e6ee668ec836d75efeeeb75476307c38ec3358c",
+  "size": 35244359,
+  "notes": "First alpha: PC Score with leaderboard, Private AI, Trading desk, transcripts."
 }
