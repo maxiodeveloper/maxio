@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi.responses import HTMLResponse
 from nicegui import app, ui
 
-from . import __version__
+from . import __version__, runtime
 from . import chart_screen, rig_screen, screens  # noqa: F401  registers /score, /ai, /desk, /desk/chart, /rig
 from .ai.catalog import pick_model
 from .ai.server import installed
@@ -30,7 +30,7 @@ from .state import AI, DESK, PORT, RIG, TELEMETRY, start_auto_brief
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
 # brand/tokens.css is the single source of truth for colours and type, shared with the website.
-TOKENS = HERE.parents[1] / "brand" / "tokens.css"
+TOKENS = runtime.tokens_css()
 
 
 STYLE = """
@@ -293,12 +293,37 @@ def desk_run_route():
     return {"started": DESK.start()}
 
 
+def already_running(port: int) -> bool:
+    """True when a maxio window already answers on this port (a second launch then just exits)."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/version", timeout=1.5) as r:
+            return r.status == 200 and r.read().decode("utf-8", "replace").startswith("maxio ")
+    except (OSError, ValueError):
+        return False
+
+
+@app.get("/version")
+def version_route():
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(f"maxio {__version__}")
+
+
 def run(argv: list[str] | None = None) -> None:
+    runtime.quiet_stdio()
     parser = argparse.ArgumentParser(prog="maxio")
     parser.add_argument("--browser", action="store_true", help="open in a browser tab instead of a window (dev)")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--brief", action="store_true",
+                        help="make today's morning brief and exit (what the 06:30 scheduled task runs)")
+    parser.add_argument("--version", action="version", version=f"maxio {__version__}")
     args = parser.parse_args(argv)
     PORT["value"] = args.port
+    if args.brief:
+        from .desk.__main__ import main as make_brief
+        raise SystemExit(make_brief())
+    if already_running(args.port):
+        return
 
     app.add_static_files("/assets", ASSETS)
     app.on_shutdown(AI.stop)  # never leave llama-server running after the window closes

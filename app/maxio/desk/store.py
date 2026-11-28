@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from ..ai.download import data_dir
+from ..runtime import self_command
 from .coins import COINS, DEFAULT, MAX_COINS
 
 TASK_NAME = "maxio morning brief"
@@ -63,12 +64,6 @@ def set_coins(symbols: list[str]) -> list[str]:
 
 # ---- Windows scheduled task -----------------------------------------------------
 
-def _pythonw() -> str:
-    exe = Path(sys.executable)
-    windowless = exe.with_name("pythonw.exe")
-    return str(windowless if windowless.exists() else exe)
-
-
 def _schtasks(*args: str) -> subprocess.CompletedProcess:
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     return subprocess.run(["schtasks", *args], capture_output=True, text=True, creationflags=flags)
@@ -84,7 +79,7 @@ def enable_task() -> str:
     """Make the brief every morning at 06:30, even when the window is closed. Returns '' or an error."""
     if sys.platform != "win32":
         return "Only available on Windows"
-    command = f'"{_pythonw()}" -m maxio.desk'
+    command = subprocess.list2cmdline(self_command("--brief"))
     r = _schtasks("/Create", "/F", "/SC", "DAILY", "/ST", TASK_TIME, "/TN", TASK_NAME, "/TR", command)
     return "" if r.returncode == 0 else (r.stderr or r.stdout).strip()
 
