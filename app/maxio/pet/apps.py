@@ -1,0 +1,171 @@
+"""The apps as the pet shows them: a few lines of free text and one or two things to do.
+
+A panel is {"title", "big", "text" (light Markdown), "actions": [{"id", "label", "pick"}]}.
+An action id is handled by `do`; "open:/path" opens the full screen in a normal window;
+`pick` ("audio" or "pdf") tells the page to ask the shell for a file first.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from ..ai import pdf
+from ..ai.server import installed
+from ..desk import chart
+from ..desk import store as desk_store
+from ..desk.brief import TONE_WORDS
+from ..home import stamp
+from ..score import store as score_store
+from ..state import AI, DESK, IMAGES, SCORE, STUDIO
+from ..studio import images, speech
+
+IMAGE_COMMAND = "/image"
+MAX_PDF_BYTES = 60_000_000
+
+
+def _when(iso: str) -> str:
+    return stamp(iso, datetime.now().astimezone())
+
+
+def score_panel() -> dict:
+    latest = score_store.latest()
+    actions = [{"id": "score.run", "label": "Measure again" if latest else "Measure this rig"},
+               {"id": "open:/score", "label": "Details"}]
+    if SCORE.busy:
+        return {"title": "PC Score", "big": "", "actions": [],
+                "text": "Measuring. About 45 seconds; the core beats with the GPU."}
+    if not latest:
+        return {"title": "PC Score", "big": "", "actions": actions,
+                "text": "Not measured yet. It takes about 45 seconds and runs offline."}
+    parts, rig = latest.get("parts") or {}, latest["rig"]
+    text = (f"Measured {_when(latest['at']).lower()}"
+            + (" · one test was skipped" if latest.get("partial") else "") + "\n\n"
+            f"**GPU running AI** {parts.get('gpu_ai') or 0:,}\n**Processor** {parts.get('cpu') or 0:,}\n"
+            f"**Memory** {parts.get('memory') or 0:,}\n\n{rig['gpu']} · {rig['vram_gb']} GB · {rig['ram_gb']} GB RAM")
+    return {"title": "PC Score", "big": f"{latest['score']:,}", "text": text, "actions": actions}
+
+
+def desk_panel() -> dict:
+    brief = desk_store.latest()
+    today = datetime.now().astimezone().date().isoformat()
+    again = bool(brief) and brief["date"] == today
+    actions = [{"id": "desk.run", "label": "Make it again" if again else "Make today's brief"},
+               {"id": "open:/desk", "label": "Details"}]
+    hint = "\n\nPaste a chart screenshot (Ctrl + V) and I will read it."
+    if DESK.busy:
+        return {"title": "Trading desk", "big": "", "actions": [],
+                "text": "Reading the last 24 hours of crypto news and writing your brief."}
+    if not brief:
+        return {"title": "Trading desk", "big": "", "actions": actions,
+                "text": "No morning brief yet. I read official news feeds and sum up your coins." + hint}
+    lines = [f"Morning brief · {_when(brief['generated_at']).lower()} · {brief.get('headlines', 0)} headlines", ""]
+    lines += [f"- {p}" for p in brief.get("overview", [])[:3]]
+    for coin in brief["coins"]:
+        tone = f"{coin['tone']:+d}" if coin["tone"] else "0"
+        lines += ["", f"**{coin['symbol']}** · news tone {tone}, {TONE_WORDS[coin['tone']].lower()}"]
+        lines += [f"- {p}" for p in coin["points"][:2]]
+    return {"title": "Trading desk", "big": "", "text": "\n".join(lines) + hint, "actions": actions}
+
+
+def studio_panel() -> dict:
+    actions = [{"id": "studio.transcribe", "label": "Transcribe a recording", "pick": "audio"},
+               {"id": "open:/studio", "label": "Details"}]
+    if STUDIO.busy:
+        return {"title": "Creative studio", "big": "", "actions": [], "text": "Listening to the recording."}
+    if IMAGES.busy:
+        return {"title": "Creative studio", "big": "", "actions": [], "text": "Painting. About 20 seconds."}
+    text = f"Type **{IMAGE_COMMAND}** and a description below to make a picture."
+    newest = speech.recent(1)
+    t = speech.load(newest[0]["id"]) if newest else None
+    if t is not None:
+        text += f"\n\nLatest transcript: **{t.name}** · {_when(t.at).lower()}"
+        text += f"\n\n{t.summary}" if t.summary else " (no summary)"
+    return {"title": "Creative studio", "big": "", "text": text, "actions": actions}
+
+
+def ai_panel() -> dict:
+    text = ("Ask below. I remember what you tell me across chats." if installed(AI.vram_gb) else
+            "Private AI needs its model first: open Details once to download it.")
+    return {"title": "Private AI", "big": "", "text": text,
+            "actions": [{"id": "ai.pdf", "label": "Read a PDF", "pick": "pdf"}, {"id": "open:/ai", "label": "Details"}]}
+
+
+PANELS = {"score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel}
+
+
+def panel(key: str) -> dict | None:
+    build = PANELS.get(key)
+    return build() if build else None
+
+
+def is_image_command(text: str) -> str | None:
+    """'/image a red fox' -> 'a red fox'; anything else -> None."""
+    stripped = text.strip()
+    if stripped.lower() == IMAGE_COMMAND or stripped.lower().startswith(IMAGE_COMMAND + " "):
+        return stripped[len(IMAGE_COMMAND):].strip()
+    return None
+
+
+def _busy_elsewhere() -> str:
+    if AI.snapshot().busy or SCORE.busy or DESK.busy or STUDIO.busy or IMAGES.busy:
+        return "The GPU is busy with another task. Try again in a moment."
+    return ""
+
+
+def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
+    """Run one action. Returns {"ok", "error"?, "turn"? (an answer is coming), "wait"?}."""
+    if action == "score.run":
+        return {"ok": True} if SCORE.start() else {"ok": False, "error": "A measurement is already running."}
+    if action == "desk.run":
+        return {"ok": True} if DESK.start() else {"ok": False, "error": "A brief is already being written."}
+    if action == "image":
+        wanted = images.clean_prompt(text)
+        if not wanted:
+            return {"ok": False, "error": "Describe the picture after /image."}
+        return {"ok": True} if IMAGES.start(wanted, "square") else {"ok": False, "error": _busy_elsewhere() or "Busy."}
+    if action == "studio.transcribe":
+        file = Path(path)
+        if not path or not file.is_file():
+            return {"ok": False, "error": "That file was not found."}
+        problem = speech.can_read(file.name)
+        if problem:
+            return {"ok": False, "error": problem}
+        return {"ok": True} if STUDIO.start(str(file), "small", False, "English") else \
+            {"ok": False, "error": "A recording is already being transcribed."}
+    if action == "ai.pdf":
+        file = Path(path)
+        if not path or not file.is_file() or file.suffix.lower() != ".pdf":
+            return {"ok": False, "error": "Choose a PDF file."}
+        if file.stat().st_size > MAX_PDF_BYTES:
+            return {"ok": False, "error": "That PDF is larger than 60 MB."}
+        if not installed(AI.vram_gb):
+            return {"ok": False, "error": "Private AI is not set up yet. Open Private AI once to download its model."}
+        try:
+            pages = pdf.extract_pages(file.read_bytes())
+        except ValueError as exc:
+            return {"ok": False, "error": f"{file.name}: {exc}"}
+        AI.start()
+        turn = AI.snapshot().turn
+        AI.store.add_document(pet_chat, file.name, len(pages), pdf.chunk_pages(pages))
+        if AI.ask(pet_chat, f"Summarize {file.name}."):
+            return {"ok": True, "turn": turn}
+        return {"ok": False, "error": "The PDF is attached. Ask about it in a few seconds, when the AI is awake."}
+    return {"ok": False, "error": "Unknown action."}
+
+
+def read_chart(data: bytes, question: str = "") -> dict:
+    """A pasted screenshot: measure the candles, then let the vision model explain."""
+    if not AI.vision_ready():
+        return {"ok": False, "error": "Reading charts needs the vision model. Open Trading desk, Chart reader "
+                                      "once to download it."}
+    try:
+        b64, png = chart.prepare(data)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc)}
+    asked = question.strip() or chart.DEFAULT_QUESTION
+    survey, brief = chart.plan(png, asked)
+    turn = AI.snapshot().turn
+    if not AI.look(b64, asked, chart.SYSTEM, chart.finish, survey, brief):
+        return {"ok": False, "error": _busy_elsewhere() or "The AI is waking up. Paste it again in a few seconds."}
+    return {"ok": True, "turn": turn}

@@ -121,7 +121,8 @@
 
   // ---- behaviour ------------------------------------------------------------------------------
   const view = { mode: 'idle', x: 0, y: 0, r: IDLE_RADIUS, tx: 0, ty: 0, tr: IDLE_RADIUS, glow: 0.62, tglow: 0.62 };
-  const live = { working: false, hover: false, asking: false, turn: -1, waits: 0, hidden: false };
+  const live = { working: false, hover: false, asking: false, turn: -1, waits: 0, hidden: false,
+                 gpu: 0, load: 0, panel: null, painting: null, wasWorking: false };
   let W = 0, H = 0, dpr = 1, beatClock = 0, lastFrame = 0, lastTime = 0;
 
   function resize() {
@@ -162,10 +163,13 @@
     const dt = Math.min(0.1, (now - lastTime) / 1000 || 0); lastFrame = lastTime = now;
     const ease = 1 - Math.exp(-dt * 6.5);
     view.x += (view.tx - view.x) * ease; view.y += (view.ty - view.y) * ease; view.r += (view.tr - view.r) * ease;
-    view.tglow = live.working ? 1.0 : (view.mode !== 'idle' ? 0.85 : (live.hover ? 0.95 : 0.62));
+    view.tglow = Math.min(1, (view.mode !== 'idle' ? 0.85 : (live.hover ? 0.95 : 0.62)) + live.load * 0.4);
     view.glow += (view.tglow - view.glow) * ease;
-    beatClock += dt;
-    const b = beat(beatClock, live.working ? 0.55 : (view.mode === 'idle' ? 1.35 : 1.0));
+    // The heart follows the graphics card: calm at rest, racing at full load. Any maxio task counts
+    // as at least a brisk walk, because some AI work barely shows in the GPU's 3D counter.
+    live.load += (Math.max(live.gpu, live.working ? 0.5 : 0) - live.load) * (1 - Math.exp(-dt * 2.5));
+    beatClock += dt * (1 + live.load * 2.4);        // 44 beats a minute at rest, about 150 at full load
+    const b = beat(beatClock, 1.35);
 
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -207,7 +211,7 @@
   async function dismiss() {
     if (view.mode === 'idle') return;
     const back = shell() ? await shell().idle_spot() : null;
-    document.body.classList.remove('open'); answerEl.classList.remove('on'); input.blur();
+    document.body.classList.remove('open'); answerEl.classList.remove('on'); input.blur(); live.panel = null;
     view.mode = 'idle'; view.tr = IDLE_RADIUS;
     view.tx = back ? back.cx : W / 2; view.ty = back ? back.cy : H / 2;
     setTimeout(async () => {
@@ -224,6 +228,54 @@
       '<p>' + par.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^[-*] /gm, '• ').replace(/^#+ /gm, '')
         .replace(/\n/g, '<br>') + '</p>').join('');
   }
+  function panelHtml(pnl) {
+    const acts = (pnl.actions || []).map((a, i) => '<span class="act" data-i="' + i + '">' + a.label + '</span>').join('');
+    return '<div class="title">' + pnl.title + '</div>' + (pnl.big ? '<div class="big">' + pnl.big + '</div>' : '') +
+      render(pnl.text || '') + (acts ? '<div class="acts">' + acts + '</div>' : '');
+  }
+  async function openPanel(key) {       // an app, shown as free text beside the core
+    let pnl;
+    try { pnl = await (await fetch('/pet/app/' + key, { cache: 'no-store' })).json(); } catch (e) { return; }
+    if (!pnl || pnl.error) return;
+    live.panel = key;
+    if (view.mode !== 'answer') { view.mode = 'answer'; place(); }
+    answerEl.innerHTML = panelHtml(pnl); answerEl.classList.add('on'); answerEl.scrollTop = 0;
+    answerEl.querySelectorAll('.act').forEach(el => el.addEventListener('click', () => act(pnl.actions[+el.dataset.i])));
+    if (key === 'ai') input.focus();
+  }
+  async function act(a) {
+    if (a.id.startsWith('open:')) {
+      const path = a.id.slice(5);
+      if (shell()) await shell().open_app(path); else window.open(path, '_blank');
+      dismiss(); return;
+    }
+    let path = '';
+    if (a.pick) {
+      if (!shell()) { phaseEl.textContent = 'Choosing a file works in the maxio pet, not in a browser tab.'; return; }
+      path = await shell().pick_file(a.pick);
+      if (!path) return;
+    }
+    const reply = await post('/pet/do', { id: a.id, path });
+    if (reply.ok && reply.turn != null) { startAnswer(reply.turn); return; }
+    phaseEl.textContent = reply.ok ? 'Working…' : (reply.error || 'Something went wrong.');
+    if (reply.ok) { live.wasWorking = true; setTimeout(() => live.panel && openPanel(live.panel), 400); }
+  }
+  async function post(url, body) {
+    try {
+      return await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body) })).json();
+    } catch (e) { return { ok: false, error: 'maxio is not answering. Is it still running?' }; }
+  }
+  function startAnswer(turn) {          // an answer from the AI is on its way
+    live.asking = true; live.turn = turn; live.panel = null; phaseEl.textContent = 'Thinking…'; showAnswer('');
+  }
+  function showImage(id) {
+    if (view.mode !== 'answer') { view.mode = 'answer'; place(); }
+    answerEl.innerHTML = '<img src="/studio/image/' + id + '?w=1000" alt="Generated picture">' +
+      '<div class="acts"><span class="act" id="more">Caption or save it in Creative studio</span></div>';
+    answerEl.classList.add('on');
+    document.getElementById('more').addEventListener('click', () => act({ id: 'open:/studio/images' }));
+  }
   function showAnswer(text) {
     if (view.mode !== 'answer') { view.mode = 'answer'; place(); }
     answerEl.innerHTML = render(text);
@@ -238,12 +290,12 @@
     send(question);
   }
   async function send(question) {
-    let reply;
-    try {
-      reply = await (await fetch('/pet/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question }) })).json();
-    } catch (e) { reply = { ok: false, error: 'maxio is not answering. Is it still running?' }; }
-    if (reply.ok) { live.turn = reply.turn; input.value = ''; showAnswer(''); return; }
+    const reply = await post('/pet/ask', { question });
+    if (reply.ok && reply.painting) {       // "/image ..." paints instead of answering
+      live.asking = false; live.painting = reply.before || 'none'; live.panel = null; input.value = '';
+      live.wasWorking = true; phaseEl.textContent = 'Painting…'; return;
+    }
+    if (reply.ok) { input.value = ''; startAnswer(reply.turn); return; }
     if (reply.wait && live.waits++ < 60 && view.mode !== 'idle') {
       phaseEl.textContent = reply.error + '…'; setTimeout(() => send(question), 1500); return;
     }
@@ -255,7 +307,18 @@
     clearTimeout(pollTimer);
     try {
       const s = await (await fetch('/pet/state', { cache: 'no-store' })).json();
-      live.working = s.working;
+      live.working = s.working; live.gpu = s.gpu || 0;
+      if (live.painting && !s.working) {                                   // painting has stopped
+        const made = s.image && s.image !== live.painting;
+        live.painting = null; live.wasWorking = false;
+        if (made) { showImage(s.image); phaseEl.textContent = 'Made on this PC'; }
+        else phaseEl.textContent = s.failed || 'The picture could not be made.';
+      }
+      if (s.working) { live.wasWorking = true; if (!live.asking && s.phase) phaseEl.textContent = s.phase + '…'; }
+      else if (live.wasWorking && !live.asking) {                          // a task just finished
+        live.wasWorking = false; phaseEl.textContent = s.failed || '';
+        if (live.panel && view.mode === 'answer') openPanel(live.panel);
+      }
       if (live.asking && live.turn >= 0) {
         if (s.partial) showAnswer(s.partial);
         if (s.turn !== live.turn) {            // the answer is complete
@@ -273,10 +336,7 @@
     el.className = 'app' + (app.path ? '' : ' soon');
     el.dataset.x = app.at[0]; el.dataset.y = app.at[1];
     el.innerHTML = app.label + '<small>' + app.hint + '</small>';
-    if (app.path) el.addEventListener('click', async () => {
-      if (shell()) await shell().open_app(app.path); else window.open(app.path, '_blank');
-      dismiss();
-    });
+    if (app.path) el.addEventListener('click', () => openPanel(app.key));
     ring.insertBefore(el, askBox);
   }
   canvas.addEventListener('click', e => {
@@ -286,6 +346,19 @@
   canvas.addEventListener('mousemove', e => { live.hover = Math.hypot(e.clientX - view.x, e.clientY - view.y) < view.r * 1.4; });
   canvas.addEventListener('mouseleave', () => { live.hover = false; });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+  document.addEventListener('paste', async e => {      // a pasted screenshot is a chart to read
+    if (view.mode === 'idle') return;
+    const item = [...((e.clipboardData && e.clipboardData.items) || [])].find(it => it.type.startsWith('image/'));
+    if (!item) return;
+    e.preventDefault();
+    phaseEl.textContent = 'Looking at the chart…';
+    let reply;
+    try {
+      reply = await (await fetch('/pet/chart?q=' + encodeURIComponent(input.value.trim()), { method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' }, body: item.getAsFile() })).json();
+    } catch (err) { reply = { ok: false, error: 'maxio is not answering.' }; }
+    if (reply.ok) { input.value = ''; startAnswer(reply.turn); } else phaseEl.textContent = reply.error;
+  });
   window.addEventListener('keydown', e => { if (e.key === 'Escape') dismiss(); });
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { live.hidden = document.hidden; });

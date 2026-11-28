@@ -30,7 +30,9 @@ def test_page_is_bare_and_lists_the_apps():
 
 def test_state_reports_idle_engine(monkeypatch):
     s = page.state()
-    assert set(s) == {"ready", "stage", "busy", "working", "phase", "partial", "turn", "error", "tps"}
+    assert set(s) == {"ready", "stage", "busy", "working", "phase", "gpu", "partial", "turn", "error", "failed",
+                      "image", "tps"}
+    assert 0.0 <= s["gpu"] <= 1.0
     assert s["busy"] is False and s["working"] is False and s["partial"] == ""
 
 
@@ -48,3 +50,55 @@ def test_shell_refuses_odd_paths():
     pet = Fake()
     assert pet.open_app("/score") and pet.opened == ["http://127.0.0.1:8765/score"]
     assert not pet.open_app("https://example.com") and not pet.open_app("//example.com/x") and not pet.open_app(7)
+
+
+# ---- the apps inside the pet -------------------------------------------------------------------
+
+def test_every_linked_app_has_a_panel(tmp_path, monkeypatch):
+    from maxio.pet import apps
+    monkeypatch.setenv("MAXIO_HOME", str(tmp_path))
+    for app_entry in page.APPS:
+        if app_entry["path"]:
+            pnl = apps.panel(app_entry["key"])
+            assert pnl and pnl["title"] == app_entry["label"] and pnl["text"]
+            assert any(a["id"].startswith("open:/") for a in pnl["actions"])
+    assert apps.panel("nope") is None
+    assert apps.panel("score")["big"] == ""  # nothing measured in an empty home
+    assert "Not measured yet" in apps.panel("score")["text"]
+    assert "No morning brief yet" in apps.panel("desk")["text"]
+
+
+def test_score_and_brief_panels_show_saved_results(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime
+    from maxio.pet import apps
+    monkeypatch.setenv("MAXIO_HOME", str(tmp_path))
+    now = datetime.now().astimezone()
+    (tmp_path / "scores.json").write_text(json.dumps([{
+        "id": "20261128-010500", "at": now.isoformat(timespec="seconds"), "score": 1816, "version": 1, "partial": False,
+        "parts": {"gpu_ai": 2017, "cpu": 1697, "memory": 1336}, "measurements": {},
+        "rig": {"gpu": "AMD Radeon RX 6650 XT", "vram_gb": 8, "cpu": "Intel Core i5-12400", "ram_gb": 32}}]))
+    pnl = apps.panel("score")
+    assert pnl["big"] == "1,816" and "**GPU running AI** 2,017" in pnl["text"] and "RX 6650 XT" in pnl["text"]
+    (tmp_path / "briefs").mkdir()
+    day = now.date().isoformat()
+    (tmp_path / "briefs" / f"{day}.json").write_text(json.dumps({
+        "date": day, "generated_at": now.isoformat(timespec="seconds"), "headlines": 81,
+        "overview": ["Spot fund inflows stayed steady."],
+        "coins": [{"symbol": "BTC", "name": "Bitcoin", "tone": 1, "points": ["Funds added about $400M."], "sources": []}]}))
+    text = apps.panel("desk")["text"]
+    assert "81 headlines" in text and "**BTC** · news tone +1, leaning positive" in text and "Ctrl + V" in text
+    assert apps.panel("desk")["actions"][0]["label"] == "Make it again"
+
+
+def test_image_command_and_bad_actions(tmp_path, monkeypatch):
+    from maxio.pet import apps
+    monkeypatch.setenv("MAXIO_HOME", str(tmp_path))
+    assert apps.is_image_command("/image a red fox") == "a red fox"
+    assert apps.is_image_command("  /IMAGE   a red fox ") == "a red fox"
+    assert apps.is_image_command("/image") == "" and apps.is_image_command("what is /image?") is None
+    assert apps.do("image", 1, text="  ")["error"].startswith("Describe the picture")
+    assert apps.do("studio.transcribe", 1, path=str(tmp_path / "missing.mp3"))["error"] == "That file was not found."
+    (tmp_path / "notes.txt").write_text("x")
+    assert apps.do("ai.pdf", 1, path=str(tmp_path / "notes.txt"))["error"] == "Choose a PDF file."
+    assert apps.do("format-disk", 1) == {"ok": False, "error": "Unknown action."}

@@ -73,7 +73,12 @@ Milestones done:
   right in a frameless, see-through, always-on-top window. Ctrl + Space, a click or the tray icon
   calls it: the window grows over the work area, the desktop dims softly and the apps appear on its
   axes. A question typed there is answered by Private AI as free text with no box, and the beat
-  quickens while the GPU works. Esc sends it back. The other apps still open in a normal window.
+  follows the load on the graphics card (about 44 a minute at rest, up to 150 at full load).
+  Esc sends it back. The apps live in it as free text beside the core (`maxio/pet/apps.py`): PC
+  Score with "Measure again", the morning brief, Creative studio and Private AI. Paste a chart
+  screenshot (Ctrl + V) and it is read; type `/image` and a description and the picture appears;
+  recordings and PDFs are chosen with a file dialog. "Details" opens an app's full screen in a
+  normal window.
   `maxio/pet/shell.py` owns the window, shortcut and tray and starts the app as a windowless
   server; `maxio/pet/page.py` and `assets/pet.js` are what it shows. Windows only.
 

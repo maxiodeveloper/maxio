@@ -149,6 +149,15 @@ class Pet:
         self._webview.create_window("maxio", url=f"http://127.0.0.1:{self._port}{path}", width=1280, height=800)
         return True
 
+    def pick_file(self, kind: str) -> str:
+        """Let the user choose a recording or a PDF; returns its path, or '' if they cancelled."""
+        types = {"audio": ("Recordings (*.mp3;*.wav;*.flac;*.ogg;*.m4a;*.aac;*.mp4;*.webm;*.mkv;*.mov)",),
+                 "pdf": ("PDF documents (*.pdf)",)}.get(kind)
+        if types is None:
+            return ""
+        chosen = self._window.create_file_dialog(self._webview.FileDialog.OPEN, allow_multiple=False, file_types=types)
+        return str(chosen[0]) if chosen else ""
+
     # ---- called from this process -----------------------------------------------------------------
     def _toggle(self) -> None:
         self._window.evaluate_js("window.maxioPet && maxioPet.toggle()")

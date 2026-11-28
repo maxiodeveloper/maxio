@@ -14,7 +14,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from nicegui import app
 
 from ..ai.server import installed
-from ..state import AI, DESK, IMAGES, SCORE, STUDIO
+from ..state import AI, DESK, IMAGES, SCORE, STUDIO, TELEMETRY
+from . import apps
 
 CHAT_TITLE = "From the core"  # the one chat that holds what was asked through the pet
 
@@ -61,6 +62,15 @@ body.open .ring > * { pointer-events: auto; }
 #answer.on { opacity: 1; }
 #answer p { margin: 0 0 12px; }
 #answer b { color: #fff; font-weight: 600; }
+#answer .title { font: 500 11px var(--ui-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ui-muted); margin-bottom: 10px; }
+#answer .big { font: 250 96px/1 var(--ui-font); letter-spacing: -0.045em; margin: 0 0 14px;
+  background: linear-gradient(90deg, #e2445c, #f7801e 45%, #ffd25a 80%, #fff4d4); -webkit-background-clip: text;
+  background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 14px rgba(5,7,11,.9)); }
+#answer .acts { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 16px; }
+#answer .act { color: var(--ui-accent); cursor: pointer; font-size: 14px; font-weight: 500; }
+#answer .act:hover { color: #fff; }
+#answer img { display: block; max-width: 100%; max-height: 56vh; border-radius: 14px; margin-bottom: 12px;
+  box-shadow: 0 0 60px rgba(5,7,11,.9); }
 #answer::-webkit-scrollbar { width: 4px; }
 #answer::-webkit-scrollbar-thumb { background: rgba(230,235,242,.22); border-radius: 2px; }
 #hint { position: fixed; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 12px; color: var(--ui-muted);
@@ -101,14 +111,19 @@ def state() -> dict:
     others = [(SCORE.busy, SCORE.phase), (DESK.busy, DESK.phase), (STUDIO.busy, STUDIO.phase),
               (IMAGES.busy, IMAGES.phase)]
     phase = s.phase if s.busy else next((p for busy, p in others if busy), "")
+    load = TELEMETRY.latest()
+    failed = SCORE.error or DESK.error or STUDIO.error or IMAGES.error
     return {"ready": installed(AI.vram_gb), "stage": s.stage, "busy": bool(s.busy),
             "working": bool(s.busy or any(busy for busy, _ in others)), "phase": phase,
-            "partial": s.partial if s.task == "chat" else "", "turn": s.turn, "error": s.error,
-            "tps": round(s.last.tokens_per_second, 1) if s.last else 0.0}
+            # how hard the graphics card is working right now, 0 to 1: the heartbeat follows it
+            "gpu": round(min(max((load.gpu_pct if load else 0.0) / 100, 0.0), 1.0), 2),
+            "partial": s.partial, "turn": s.turn, "error": s.error, "failed": failed,
+            "image": IMAGES.result_id, "tps": round(s.last.tokens_per_second, 1) if s.last else 0.0}
 
 
 @app.get("/pet")
 def pet_route() -> HTMLResponse:
+    TELEMETRY.start()  # GPU load for the heartbeat
     return HTMLResponse(page_html(), headers={"Cache-Control": "no-store"})
 
 
@@ -125,6 +140,10 @@ async def pet_ask_route(request: Request) -> JSONResponse:
         question = ""
     if not question:
         return JSONResponse({"ok": False, "error": "Type a question first."}, status_code=400)
+    picture = apps.is_image_command(question)
+    if picture is not None:  # "/image a red fox" paints instead of answering
+        before = IMAGES.result_id  # the page shows the picture once this id changes
+        return JSONResponse({**apps.do("image", pet_chat(), text=picture), "painting": True, "before": before})
     if not installed(AI.vram_gb):
         return JSONResponse({"ok": False, "open": "/ai",
                              "error": "Private AI is not set up yet. Open Private AI once to download its model."})
@@ -138,3 +157,30 @@ async def pet_ask_route(request: Request) -> JSONResponse:
     # The engine is still loading the model, or finishing another answer: the page asks again shortly.
     return JSONResponse({"ok": False, "wait": True,
                          "error": "Waking up the AI" if snap.stage != "ready" else "Finishing another answer"})
+
+
+@app.get("/pet/app/{key}")
+def pet_app_route(key: str) -> JSONResponse:
+    panel = apps.panel(key)
+    if panel is None:
+        return JSONResponse({"error": "No such app"}, status_code=404)
+    return JSONResponse(panel, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/pet/do")
+async def pet_do_route(request: Request) -> JSONResponse:
+    try:
+        body = await request.json()
+        action, path, text = str(body.get("id", "")), str(body.get("path", "")), str(body.get("text", ""))
+    except (ValueError, AttributeError):
+        return JSONResponse({"ok": False, "error": "Bad request"}, status_code=400)
+    return JSONResponse(apps.do(action, pet_chat(), path, text))
+
+
+@app.post("/pet/chart")
+async def pet_chart_route(request: Request, q: str = "") -> JSONResponse:
+    """A screenshot pasted onto the pet. The octet-stream body keeps other web pages from posting here."""
+    data = await request.body()
+    if not data or len(data) > 25_000_000:
+        return JSONResponse({"ok": False, "error": "That image is missing or larger than 25 MB."}, status_code=413)
+    return JSONResponse(apps.read_chart(data, q[:500]))
