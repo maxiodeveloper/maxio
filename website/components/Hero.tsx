@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { heatAt } from "../../brand/tokens";
 import { CircuitTraces } from "./Ornaments";
-import { X_URL, XLogo } from "./SiteFooter";
 import { PowerMark, Wordmark } from "./Wordmark";
 
 type Load = { gpu: number; vram: number };
@@ -156,7 +155,7 @@ export function Hero() {
         <div className="hero-copy">
           <span className="badge">
             <i aria-hidden="true" />
-            Early access for Windows
+            Alpha for Windows, out now
           </span>
           <h1 className="hero-title">
             You bought a supercomputer. <span>You use it to draw candles.</span>
@@ -166,8 +165,8 @@ export function Hero() {
             tools, all running on your own graphics card. And when you step away, your rig earns for you.
           </p>
           <div className="hero-actions">
-            <a className="btn btn-primary" href={X_URL} target="_blank" rel="noopener noreferrer">
-              <XLogo /> Follow on X
+            <a className="btn btn-primary" href="/download/">
+              Download for Windows
             </a>
             <a className="btn btn-outline" href="#how">
               See how it works

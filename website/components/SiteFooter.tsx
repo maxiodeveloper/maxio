@@ -48,11 +48,16 @@ export function SiteFooter() {
         <div className="container cta-inner">
           <div>
             <h2>Put your rig to work.</h2>
-            <p>Follow @maxioservices on X for build updates and the first early-access invites for Windows.</p>
+            <p>The Windows alpha is ready to download. Follow @maxioservices on X for what comes next.</p>
           </div>
-          <a className="btn btn-primary btn-large" href={X_URL} target="_blank" rel="noopener noreferrer">
-            <XLogo /> Follow @maxioservices
-          </a>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <a className="btn btn-primary btn-large" href="/download/">
+              Download for Windows
+            </a>
+            <a className="btn btn-outline btn-large" href={X_URL} target="_blank" rel="noopener noreferrer">
+              <XLogo /> Follow @maxioservices
+            </a>
+          </div>
         </div>
       </section>
 

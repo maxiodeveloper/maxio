@@ -1,7 +1,7 @@
 import { Desk } from "../components/Desk";
 import { Hero } from "../components/Hero";
 import { ChipIcon, CircuitTraces, FinDivider, Glyphs } from "../components/Ornaments";
-import { SiteFooter, X_URL, XLogo } from "../components/SiteFooter";
+import { SiteFooter } from "../components/SiteFooter";
 import { VramPicker } from "../components/VramPicker";
 import { Wordmark } from "../components/Wordmark";
 
@@ -45,7 +45,7 @@ const APPS = [
     icon: Glyphs.shield,
     tag: "Web3",
     title: "On-chain guard",
-    body: "A local agent that watches your wallets, tracks airdrops and flags risky contracts before you sign. Your watchlist stays on your PC.",
+    body: "Paste a wallet address to see every app that can still move its tokens, and check a transaction before you sign it. Read-only: it never asks for your keys.",
     example: "This contract can move every token you approved.",
   },
   {
@@ -93,19 +93,19 @@ const COMPARE: Array<[string, string, string]> = [
 const ROADMAP = [
   {
     when: "Now",
-    title: "PC Score, private AI and trading desk",
-    body: "The first Windows release: benchmark your rig, chat with a local AI and get your morning trading brief.",
+    title: "Five apps, one input, on your desktop",
+    body: "In the Windows alpha today: PC Score, private AI, trading desk, creative studio and on-chain guard. maxio lives on your desktop as a small core of light; type, speak, paste or drop a file and it works out what you want.",
     now: true,
   },
   {
     when: "Next",
-    title: "Creative studio and on-chain guard",
-    body: "Local image, video and audio tools, plus an agent that watches your wallets and the contracts you sign.",
+    title: "Nodes and provers",
+    body: "Run a prover or a node with one click, with rewards going to your own wallet. First we have to find networks that accept everyday graphics cards.",
   },
   {
     when: "Later",
-    title: "Earn mode, nodes and the token",
-    body: "Rent out idle GPU time, run provers with one click, and spend tokens across every app.",
+    title: "Earn mode and the token",
+    body: "Rent out idle GPU time for points first. A token comes only after that works and has been reviewed.",
   },
 ];
 
@@ -124,13 +124,13 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Which graphics cards work?",
-    "AMD Radeon and NVIDIA GeForce cards with at least 6 GB of video memory. 8 GB covers the first release. maxio runs through Vulkan, so you do not need CUDA.",
+    "AMD Radeon and NVIDIA GeForce cards. 8 GB of video memory runs everything in the alpha; smaller cards get a smaller chat model. maxio runs through Vulkan, so you do not need CUDA. So far it has been tested on an 8 GB Radeon.",
   ],
   [
     "What will it cost?",
     "The core apps are free. Premium models and heavy jobs will use maxio tokens, which you will be able to earn by renting out your idle GPU.",
   ],
-  ["When can I try it?", "We are building the Windows version now. Follow @maxioservices on X for build updates and early-access invites."],
+  ["When can I try it?", "Now. The Windows alpha is on the download page, with a list of what changed in each version. It is an alpha: expect rough edges, and tell @maxioservices on X what you find."],
 ];
 
 export default function Home() {
@@ -153,8 +153,8 @@ export default function Home() {
             <a href="#faq">FAQ</a>
             <a href="/download">Download</a>
           </nav>
-          <a className="btn btn-primary btn-small" href={X_URL} target="_blank" rel="noopener noreferrer">
-            <XLogo /> Follow on X
+          <a className="btn btn-primary btn-small" href="/download/">
+            Download
           </a>
         </div>
       </header>
