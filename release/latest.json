@@ -1,14 +1,13 @@
 {
-  "version": "0.8.2",
-  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.8.2/maxio-setup-0.8.2.exe",
-  "sha256": "2a105714316b1e047989e9a0e4a9b4b3f1cc93b30dfa179bfa2219a6b053649a",
-  "size": 39001641,
-  "notes": "maxio now tells you about new versions and lets you decide. Plus the fixes from the first real installs.",
+  "version": "0.9.0",
+  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.9.0/maxio-setup-0.9.0.exe",
+  "sha256": "1947eaa74d0cb8b205fae2a2fe21f14352cab0ac9c0862126a860c3cd3dbdc73",
+  "size": 39035684,
+  "notes": "On-chain guard: see who can move your tokens, and check a transaction before you sign it.",
   "changes": [
-    "When a new version comes out, maxio tells you: a ripple on the core, a note from the tray, and the list of what changed the next time you call it.",
-    "You choose: Update now, or Not now. Nothing is downloaded until you say yes.",
-    "After installing, maxio tells you it needs its AI model (about 5 GB, once) and downloads it with one click, showing progress.",
-    "Scanned PDFs can be read: drop one onto the core and the vision model reads its first 6 pages, then sums them up.",
-    "Drag the core anywhere on the screen. It stays where you put it."
+    "On-chain guard: paste a wallet address and maxio lists every app that can still move its tokens, on Ethereum, Arbitrum, Optimism and Polygon, and says which ones to worry about.",
+    "Check before you sign: paste what your wallet asks you to sign and maxio says what it would really do. It reads approvals, transfers, bundles that hide approvals, permits and marketplace orders.",
+    "A seed phrase or private key typed into maxio is refused and never kept.",
+    "Read-only by design: maxio never asks for keys and cannot sign or send anything. It reads public chain data through public endpoints."
   ]
 }

@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.9.0",
+    "date": "2026-11-29",
+    "stage": "alpha",
+    "file": "maxio-setup-0.9.0.exe",
+    "size": 39035684,
+    "sha256": "1947eaa74d0cb8b205fae2a2fe21f14352cab0ac9c0862126a860c3cd3dbdc73",
+    "summary": "On-chain guard: see who can move your tokens, and check a transaction before you sign it.",
+    "changes": [
+      "On-chain guard: paste a wallet address and maxio lists every app that can still move its tokens, on Ethereum, Arbitrum, Optimism and Polygon, and says which ones to worry about.",
+      "Check before you sign: paste what your wallet asks you to sign and maxio says what it would really do. It reads approvals, transfers, bundles that hide approvals, permits and marketplace orders.",
+      "A seed phrase or private key typed into maxio is refused and never kept.",
+      "Read-only by design: maxio never asks for keys and cannot sign or send anything. It reads public chain data through public endpoints."
+    ]
+  },
+  {
     "version": "0.8.2",
     "date": "2026-11-29",
     "stage": "alpha",
