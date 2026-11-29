@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.10.0",
+    "date": "2026-11-29",
+    "stage": "alpha",
+    "file": "maxio-setup-0.10.0.exe",
+    "size": 39062891,
+    "sha256": "40970f5d3cdaf75241358363a9d986c28df3c1fd8f2a44b476d8348ffd03cf25",
+    "summary": "Video upscaling on your GPU, and PC Score v2.",
+    "changes": [
+      "Video upscaling: make a video twice as large and sharper on your own graphics card, sound included. Type /upscale, say \"upscale this video\", or type upscale and drop the file onto the core.",
+      "Pictures too: a picture comes out four times as large.",
+      "The result is saved next to the original and never replaces it.",
+      "PC Score v2: the score run now also measures video upscaling and shows how fast pictures and transcripts are on your rig. The total is calculated as before, so old scores and the leaderboard stay comparable.",
+      "The list of what your rig can run now shows Trading desk, Creative studio and On-chain guard as ready."
+    ]
+  },
+  {
     "version": "0.9.1",
     "date": "2026-11-29",
     "stage": "alpha",
