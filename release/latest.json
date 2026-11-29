@@ -1,13 +1,14 @@
 {
-  "version": "0.9.0",
-  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.9.0/maxio-setup-0.9.0.exe",
-  "sha256": "1947eaa74d0cb8b205fae2a2fe21f14352cab0ac9c0862126a860c3cd3dbdc73",
-  "size": 39035684,
-  "notes": "On-chain guard: see who can move your tokens, and check a transaction before you sign it.",
+  "version": "0.9.1",
+  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.9.1/maxio-setup-0.9.1.exe",
+  "sha256": "47c6c6860f57b070dbcca2dbf5e1368282112d0653cefd625c5ac4f74cae2498",
+  "size": 39045068,
+  "notes": "One input for everything: maxio works out what you want.",
   "changes": [
-    "On-chain guard: paste a wallet address and maxio lists every app that can still move its tokens, on Ethereum, Arbitrum, Optimism and Polygon, and says which ones to worry about.",
-    "Check before you sign: paste what your wallet asks you to sign and maxio says what it would really do. It reads approvals, transfers, bundles that hide approvals, permits and marketplace orders.",
-    "A seed phrase or private key typed into maxio is refused and never kept.",
-    "Read-only by design: maxio never asks for keys and cannot sign or send anything. It reads public chain data through public endpoints."
+    "One input for everything. You no longer pick a feature first: type, speak, paste or drop, and maxio works out what it is for.",
+    "Say it in your own words: read this chart, draw a fox in the snow, any news on my coins, is my wallet safe. The AI on your PC sorts it in a fraction of a second.",
+    "Or be exact with a command: /image, /chart, /pdf, /transcribe, /brief, /score, /guard, /update. Type / to see them.",
+    "A pasted or dropped picture that is not a chart is now described, instead of being read as a chart.",
+    "The app labels around the core are gone."
   ]
 }
