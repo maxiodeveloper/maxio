@@ -25,8 +25,8 @@ from ..guard import chains as guard_chains
 from ..guard import store as guard_store
 from ..guard import tx as guard_tx
 from ..guard import words as guard_words
-from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, UPDATE
-from ..studio import images, speech
+from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, UPDATE, UPSCALE
+from ..studio import images, speech, upscale
 
 PICTURE_SYSTEM = ("You look at a picture the user shared and answer their question about it in a few short "
                   "paragraphs. Say only what you can see or read in it. If it is a price chart, describe the trend "
@@ -57,6 +57,13 @@ def score_panel() -> dict:
             + (" · one test was skipped" if latest.get("partial") else "") + "\n\n"
             f"**GPU running AI** {parts.get('gpu_ai') or 0:,}\n**Processor** {parts.get('cpu') or 0:,}\n"
             f"**Memory** {parts.get('memory') or 0:,}\n\n{rig['gpu']} · {rig['vram_gb']} GB · {rig['ram_gb']} GB RAM")
+    m = latest.get("measurements") or {}
+    extras = [f"**Video upscaling** {m['video_fps']:.0f} frames/s" if m.get("video_fps") else "",
+              f"**A 1024 px picture** {m['image_seconds']:.0f} s" if m.get("image_seconds") else "",
+              f"**Transcripts** {m['transcribe_x']:.0f}x real time" if m.get("transcribe_x") else ""]
+    extras = [line for line in extras if line]
+    if extras:  # PC Score v2: the newer apps, measured on this rig
+        text += "\n\n" + "\n".join(extras)
     return {"title": "PC Score", "big": f"{latest['score']:,}", "text": text, "actions": actions}
 
 
@@ -87,6 +94,14 @@ def studio_panel() -> dict:
                {"id": "open:/studio", "label": "Details"}]
     if STUDIO.busy:
         return {"title": "Creative studio", "big": "", "actions": [], "text": "Listening to the recording."}
+    if UPSCALE.busy:
+        return {"title": "Creative studio", "big": "", "actions": [],
+                "text": f"{UPSCALE.phase}. You can send me back; I keep going."}
+    if UPSCALE.result and Path(UPSCALE.result).exists():
+        made = Path(UPSCALE.result)
+        return {"title": "Creative studio", "big": "", "text": f"Sharper and larger: **{made.name}**\n\nSaved next to "
+                f"the original, in {made.parent}.", "actions": [{"id": "studio.reveal", "label": "Show it in its folder"},
+                                                                 *actions]}
     if IMAGES.busy:
         return {"title": "Creative studio", "big": "", "actions": [], "text": "Painting. About 20 seconds."}
     text = f"Type **{IMAGE_COMMAND}** and a description below to make a picture."
@@ -270,6 +285,8 @@ def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
         return read_chart(png, text)
     if action == "drop":  # a file dropped on the core: do what its kind is for
         kind = action_for_file(path)
+        if upscale.kind_of(path) and router.wants_upscale(text):  # "upscale this" typed before dropping the file
+            kind = "studio.upscale"
         if not kind:
             return {"ok": False, "error": "I can read PDFs, recordings and chart screenshots."}
         return {**do(kind, pet_chat, path, text), "did": kind}
@@ -283,6 +300,13 @@ def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
         if not wanted:
             return {"ok": False, "error": "Describe the picture after /image."}
         return {"ok": True} if IMAGES.start(wanted, "square") else {"ok": False, "error": _busy_elsewhere() or "Busy."}
+    if action == "studio.upscale":
+        file = Path(path)
+        if not path or not file.is_file() or not upscale.kind_of(file.name):
+            return {"ok": False, "error": "Choose a video or a picture to upscale."}
+        return {"ok": True} if UPSCALE.start(str(file)) else             {"ok": False, "error": _busy_elsewhere() or "Something is already being upscaled."}
+    if action == "studio.reveal":
+        return {"ok": True, "reveal": UPSCALE.result} if UPSCALE.result else {"ok": False, "error": "Nothing to show."}
     if action == "studio.transcribe":
         file = Path(path)
         if not path or not file.is_file():

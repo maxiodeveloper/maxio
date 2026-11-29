@@ -51,11 +51,12 @@ def test_partial_without_gpu():
 def test_apps_list():
     names = {a.name: a.status for a in apps_for(7.98, OWNER)}
     assert names["PC Score"] == "ready" and names["Private AI"] == "ready"
-    assert names["Trading desk"] == "qualifies" and names["Earn mode"] == "qualifies"
+    assert names["Trading desk"] == "ready" and names["Earn mode"] == "qualifies"
     no_gpu = {a.name: a.status for a in apps_for(4, Measurements())}
     assert no_gpu["Private AI"] == "setup" and no_gpu["Creative studio"] == "limited"
     # Only things that work today are "ready".
-    assert [a.name for a in apps_for(7.98, OWNER) if a.status == "ready"] == ["PC Score", "Private AI"]
+    assert [a.name for a in apps_for(7.98, OWNER) if a.status == "ready"] == [
+        "PC Score", "Private AI", "Trading desk", "Creative studio", "On-chain guard"]
 
 
 def test_run_all_without_gpu_engine_is_partial(monkeypatch):
@@ -87,3 +88,13 @@ def test_store_and_card(tmp_path, monkeypatch):
     # A GPU name with markup must not break out of the card.
     entry["rig"]["gpu"] = "<script>x</script>"
     assert "<script>" not in card_body(entry)
+
+
+def test_score_v2_shows_app_speeds_without_touching_the_total():
+    from dataclasses import replace
+    with_apps = replace(OWNER, video_fps=21.4, image_seconds=19.6, transcribe_x=9.2)
+    assert score(with_apps).total == score(OWNER).total  # the total stays comparable with v1 and the leaderboard
+    studio = next(a for a in apps_for(7.98, with_apps) if a.name == "Creative studio")
+    assert studio.status == "ready" and "20 s" in studio.note and "9x" in studio.note and "21 frames/s" in studio.note
+    small = next(a for a in apps_for(6, with_apps) if a.name == "Creative studio")
+    assert small.status == "limited" and "8 GB" in small.note

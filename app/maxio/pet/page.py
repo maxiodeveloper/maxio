@@ -16,7 +16,7 @@ from nicegui import app
 
 from ..ai.catalog import pick_model
 from ..ai.server import installed
-from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE
+from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE, UPSCALE
 from . import apps, router, voice
 from ..desk import store as desk_store
 
@@ -131,13 +131,13 @@ def state() -> dict:
     """What the page needs to behave: whether something is working, and the answer so far."""
     s = AI.snapshot()
     others = [(GUARD.busy, GUARD.phase), (SCORE.busy, SCORE.phase), (DESK.busy, DESK.phase), (STUDIO.busy, STUDIO.phase),
-              (IMAGES.busy, IMAGES.phase)]
+              (IMAGES.busy, IMAGES.phase), (UPSCALE.busy, UPSCALE.phase)]
     phase = s.phase if s.busy else next((p for busy, p in others if busy), "")
     fetching = s.stage in ("engine", "model")  # the one-time download of the AI engine and model
     offered = UPDATE.offered()
     pct = int(100 * s.done / s.total) if s.total else 0
     load = TELEMETRY.latest()
-    failed = SCORE.error or DESK.error or STUDIO.error or IMAGES.error
+    failed = SCORE.error or DESK.error or STUDIO.error or IMAGES.error or UPSCALE.error
     return {"ready": installed(AI.vram_gb), "stage": s.stage, "busy": bool(s.busy),
             "working": bool(s.busy or fetching or any(busy for busy, _ in others)), "phase": phase,
             "fetching": fetching, "pct": pct, "need_gb": round(pick_model(AI.vram_gb).file.size / 1e9, 1),
@@ -211,9 +211,10 @@ def dispatch(question: str) -> dict:
         return apps.guard_input(words) or {"ok": True, "panel": "guard"}
     if kind in ("brief", "score", "guard"):
         return {"ok": True, "panel": {"brief": "desk"}.get(kind, kind)}
-    if kind in ("pdf", "transcribe"):  # the page opens the file dialog, then sends the file to that action
-        return {"ok": True, "pick": "pdf" if kind == "pdf" else "audio",
-                "do": "ai.pdf" if kind == "pdf" else "studio.transcribe"}
+    if kind in ("pdf", "transcribe", "upscale"):  # the page opens the file dialog, then sends the file on
+        pick, action = {"pdf": ("pdf", "ai.pdf"), "transcribe": ("audio", "studio.transcribe"),
+                        "upscale": ("media", "studio.upscale")}[kind]
+        return {"ok": True, "pick": pick, "do": action}
     if kind == "chart":  # the chart that was on screen when the pet was called
         return apps.do("chart", chat, text=words)
     if kind == "image":

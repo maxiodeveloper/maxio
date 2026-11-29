@@ -367,3 +367,48 @@ class GuardRun:
 
 
 GUARD = GuardRun()
+
+
+class UpscaleRun:
+    """Creative studio: one video or picture being made sharper and larger at a time."""
+
+    def __init__(self) -> None:
+        self.busy, self.phase, self.progress, self.error = False, "", 0.0, ""
+        self.result = ""  # path of the last file made
+        self._holder: dict = {}
+
+    def start(self, path: str) -> bool:
+        if self.busy or AI.snapshot().busy or SCORE.busy or DESK.busy or STUDIO.busy or IMAGES.busy:
+            return False
+        self.busy, self.phase, self.progress, self.error, self._holder = True, "Getting ready", 0.0, "", {}
+        threading.Thread(target=self._run, args=(path,), daemon=True, name="upscale").start()
+        return True
+
+    def stop(self) -> None:
+        self._holder["stopped"] = True
+        proc = self._holder.get("proc")
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+
+    def _run(self, path: str) -> None:
+        from pathlib import Path
+
+        from .studio import upscale
+
+        def status(text: str, part: float) -> None:
+            self.phase, self.progress = text, part
+
+        try:
+            AI.stop()  # the graphics card works for one thing at a time
+            src = Path(path)
+            make = upscale.video if upscale.kind_of(src.name) == "video" else upscale.picture
+            self.result = str(make(src, status, self._holder))
+        except upscale.UpscaleError as exc:
+            self.error = str(exc)
+        except Exception as exc:
+            self.error = f"Upscaling failed: {exc}"
+        finally:
+            self.busy, self.phase = False, ""
+
+
+UPSCALE = UpscaleRun()

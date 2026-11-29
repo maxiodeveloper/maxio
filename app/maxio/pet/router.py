@@ -12,13 +12,14 @@ from __future__ import annotations
 import re
 from typing import Callable
 
-KINDS = ("chat", "chart", "image", "brief", "score", "pdf", "transcribe", "guard")
+KINDS = ("chat", "chart", "image", "brief", "score", "pdf", "transcribe", "guard", "upscale")
 # (command, what follows it, what it does): shown by /help and while typing "/"
 COMMANDS = (
     ("/image", "a few words", "paint a picture"),
     ("/chart", "optional question", "read the chart that is on your screen"),
     ("/pdf", "", "choose a PDF to read"),
     ("/transcribe", "", "choose a recording to turn into text"),
+    ("/upscale", "", "choose a video or picture to make sharper and larger"),
     ("/brief", "", "the morning news brief"),
     ("/score", "", "measure this PC"),
     ("/guard", "", "wallet approvals and checks before you sign"),
@@ -27,7 +28,7 @@ COMMANDS = (
 )
 ALIASES = {"/img": "/image", "/draw": "/image", "/paint": "/image", "/news": "/brief", "/desk": "/brief",
            "/wallet": "/guard", "/check": "/guard", "/audio": "/transcribe", "/studio": "/transcribe",
-           "/bench": "/score", "/?": "/help", "/": "/help", "/commands": "/help"}
+           "/bench": "/score", "/enhance": "/upscale", "/sharpen": "/upscale", "/?": "/help", "/": "/help", "/commands": "/help"}
 NAMES = {c[0] for c in COMMANDS}
 
 _CHART = re.compile(r"^(?:please\s+|can you\s+|could you\s+)?(?:read|analy[sz]e|explain|check|look at)\b.{0,30}"
@@ -36,10 +37,11 @@ _DRAW = re.compile(r"^(?:please\s+|can you\s+|could you\s+)?(?:draw|paint)\s+(?:
 _MAKE = re.compile(r"^(?:please\s+|can you\s+|could you\s+)?(?:generate|create|make|give me)\s+(?:me\s+)?(?:an?\s+)?"
                    r"(?:picture|image|drawing|painting|photo|illustration|wallpaper)\s+(?:of\s+|with\s+|showing\s+)?(.{3,})$",
                    re.I)
+_UPSCALE = re.compile(r"\b(?:upscal\w*|enhance|sharpen|sharper|higher resolution|4k)\b", re.I)
 # Words that make a sentence worth a second look by the AI. Without one of them it is chat.
 _HINTS = re.compile(r"\b(chart|candles?|price action|picture|image|photo|drawing|painting|illustration|wallpaper|"
                     r"logo|meme|brief|news|headlines|benchmark|pc score|score|pdf|document|transcri\w+|recording|"
-                    r"wallet|approvals?|allowances?|revoke|drainer|this pc|my pc|my computer|my rig)\b", re.I)
+                    r"wallet|approvals?|allowances?|revoke|drainer|upscal\w*|enhance|sharpen|resolution|this pc|my pc|my computer|my rig)\b", re.I)
 
 PROMPT = """A user typed one message into a desktop assistant. Decide whether they are asking the assistant to DO
 one of these jobs right now, or just talking. Reply with one word.
@@ -51,6 +53,7 @@ score: do it now: measure or benchmark this computer
 pdf: do it now: open or summarise a PDF file of theirs
 transcribe: do it now: turn a recording of theirs into text
 guard: do it now: check their crypto wallet for risky approvals
+upscale: do it now: make a video or picture of theirs sharper or larger
 chat: everything else. A question that asks what something is, how it works, why, or whether they should,
 is chat even when it mentions charts, pictures, news, PDFs or wallets.
 
@@ -85,11 +88,18 @@ def obvious(text: str) -> tuple[str, str] | None:
     t = text.strip().rstrip(".!?").strip()
     if _CHART.search(t):
         return "chart", ""
+    if re.match(r"^(?:please\s+)?(?:upscale|enhance|sharpen)\b", t, re.I):
+        return "upscale", ""
     for pattern in (_MAKE, _DRAW):
         m = pattern.match(t)
         if m and len(m.group(1).split()) >= 2:
             return "image", m.group(1).strip()
     return None
+
+
+def wants_upscale(text: str) -> bool:
+    """Words typed next to a dropped video or picture that ask for it to be upscaled."""
+    return bool(_UPSCALE.search(text or ""))
 
 
 def worth_asking(text: str) -> bool:
@@ -113,6 +123,7 @@ _NEEDS = {
     "pdf": r"pdf|document",
     "transcribe": r"transcri|recording|audio|meeting|podcast|space",
     "guard": r"wallet|approval|allowance|revoke|drainer",
+    "upscale": r"upscal|enhance|sharpen|sharper|resolution|4k",
 }
 _GENERAL = re.compile(r"^(?:what (?:is|are|makes|does|do)|how (?:do|does|is|are|can)|why|should|which|who|when|"
                       r"explain|define|is it|are)\b", re.I)
@@ -148,7 +159,8 @@ def help_text() -> str:
     return ("There is one input. Use it for everything:\n\n"
             "- Ask a question and the AI on this PC answers.\n"
             "- Say what you want in your own words: read this chart, draw a fox in the snow, make my brief.\n"
-            "- Drop a file onto me: a PDF is read, a recording is transcribed, a picture is described or read as a chart.\n"
+            "- Drop a file onto me: a PDF is read, a recording is transcribed, a picture is described or read as a chart. "
+            "Type upscale first and a dropped video or picture is made sharper instead.\n"
             "- Paste a screenshot with Ctrl + V.\n"
             "- Paste a wallet address, or what a wallet asks you to sign, and On-chain guard checks it.\n"
             "- Press F2 and speak.\n\n"

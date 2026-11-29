@@ -89,15 +89,22 @@ def apps_for(vram_gb: float, m: Measurements) -> list[AppFit]:
         apps.append(AppFit("Private AI", "setup", "One-time setup in the Private AI tab"))
 
     if m.has_gpu and tg >= 15:
-        apps.append(AppFit("Trading desk", "qualifies", "Coming next. Fast enough for daily briefs and chart reading"))
+        apps.append(AppFit("Trading desk", "ready", "Fast enough for daily briefs and chart reading"))
     elif m.has_gpu:
-        apps.append(AppFit("Trading desk", "limited", "Coming next. Will run, but slowly on this card"))
+        apps.append(AppFit("Trading desk", "limited", "Runs, but slowly on this card"))
     else:
-        apps.append(AppFit("Trading desk", "setup", "Coming next. Needs Private AI set up"))
+        apps.append(AppFit("Trading desk", "setup", "Needs Private AI set up"))
 
-    apps.append(AppFit("Creative studio", "qualifies" if vram >= 6 else "limited",
-                       "Release 2. " + ("Images and transcripts on the card" if vram >= 6 else "Small images only")))
-    apps.append(AppFit("On-chain guard", "qualifies", "Release 2. Read-only, runs on any PC"))
+    measured = [f"a 1024 px picture in {m.image_seconds:.0f} s" if m.image_seconds else "",
+                f"transcripts {m.transcribe_x:.0f}x faster than real time" if m.transcribe_x else "",
+                f"video upscaled at {m.video_fps:.0f} frames/s" if m.video_fps else ""]
+    measured = [text for text in measured if text]
+    if vram >= 8:
+        note = ("Measured here: " + ", ".join(measured)) if measured else "Transcripts, pictures and video upscaling"
+        apps.append(AppFit("Creative studio", "ready", note))
+    else:
+        apps.append(AppFit("Creative studio", "limited", "Transcripts and upscaling work; painting pictures needs 8 GB"))
+    apps.append(AppFit("On-chain guard", "ready", "Read-only, runs on any PC"))
     apps.append(AppFit("Earn mode", "qualifies" if vram >= 8 else "limited",
                        "Later. " + ("Enough VRAM for paid GPU jobs" if vram >= 8 else "Too little VRAM for most jobs")))
     return apps

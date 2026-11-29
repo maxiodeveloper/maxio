@@ -318,11 +318,21 @@ class Pet:
     def pick_file(self, kind: str) -> str:
         """Let the user choose a recording or a PDF; returns its path, or '' if they cancelled."""
         types = {"audio": ("Recordings (*.mp3;*.wav;*.flac;*.ogg;*.m4a;*.aac;*.mp4;*.webm;*.mkv;*.mov)",),
+                 "media": ("Videos and pictures (*.mp4;*.mov;*.mkv;*.webm;*.avi;*.m4v;*.png;*.jpg;*.jpeg;*.webp;*.bmp)",),
                  "pdf": ("PDF documents (*.pdf)",)}.get(kind)
         if types is None:
             return ""
         chosen = self._window.create_file_dialog(self._webview.FileDialog.OPEN, allow_multiple=False, file_types=types)
         return str(chosen[0]) if chosen else ""
+
+    def reveal(self, path: str) -> bool:
+        """Open the folder of a file maxio made, with the file selected. Only files maxio names itself."""
+        from pathlib import Path
+        target = Path(str(path))
+        if "-maxio-" not in target.name or not target.is_file():
+            return False
+        subprocess.Popen(["explorer", "/select,", str(target)])
+        return True
 
     # ---- called from this process -----------------------------------------------------------------
     def _toggle(self) -> None:

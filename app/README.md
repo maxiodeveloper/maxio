@@ -101,6 +101,15 @@ Milestones done:
   pictures, addresses and things to sign are recognised by what they are; a picture without candles is
   described instead of being read as a chart. Spoken sentences go through the same input.
 
+- **M12 Release 2** (0.10.0): video upscaling and PC Score v2. `maxio/studio/upscale.py` runs Real-ESRGAN (ncnn,
+  Vulkan, pinned download): a video becomes twice as large with the fast video model (FFmpeg cuts it into
+  frames and joins them again with the sound; about 16 frames a second for 640 x 360 on an RX 6650 XT), a
+  picture four times as large with the photo model. The result is saved next to the original as
+  `name-maxio-2x.mp4` or `name-maxio-4x.png`, never over it. In the pet: `/upscale`, "upscale this video", or
+  type upscale and drop the file. PC Score v2 (`score/bench.py`) adds an upscaling test when that engine is
+  already installed and shows the speed of the last picture and transcript; the total and its formula are
+  unchanged, so old runs and the leaderboard stay comparable.
+
 - **M11 On-chain guard** (`maxio/guard/`, lives in the pet only): read-only checks on EVM chains.
   Paste a wallet address into the ask line and maxio lists every approval still in force
   (`approvals.py`: all Approval and ApprovalForAll events of the address, then `allowance()` asked

@@ -270,6 +270,7 @@
     const reply = await post('/pet/do', { id: a.id, path });
     if (reply.ok && a.id === 'update.now') live.updating = true;
     if (reply.ok && a.id === 'update.skip') { live.update = ''; phaseEl.textContent = 'Okay, not now.'; openPanel('update'); return; }
+    if (reply.ok && reply.reveal) { if (shell()) shell().reveal(reply.reveal); return; }
     if (reply.ok && reply.quit) { phaseEl.textContent = 'Installing. I will be right back.'; return; }
     if (reply.ok && reply.turn != null) { startAnswer(reply.turn); return; }
     phaseEl.textContent = reply.ok ? 'Working…' : (reply.error || 'Something went wrong.');
@@ -318,7 +319,7 @@
       if (!path) { phaseEl.textContent = ''; return; }
       const started = await post('/pet/do', { id: reply.do, path });
       if (started.ok && started.turn != null) { startAnswer(started.turn); return; }
-      if (started.ok) { live.wasWorking = true; phaseEl.textContent = 'Listening to the recording…'; openPanel('studio'); return; }
+      if (started.ok) { live.wasWorking = true; phaseEl.textContent = 'Working on it…'; openPanel('studio'); return; }
       phaseEl.textContent = started.error || 'Something went wrong.'; return;
     }
     if (reply.ok && reply.turn != null && !reply.painting) { input.value = ''; startAnswer(reply.turn); return; }
@@ -351,10 +352,11 @@
   async function dropped(path) {        // a file dropped on the core
     if (view.mode === 'idle') await summon();
     phaseEl.textContent = 'Taking a look…';
-    const reply = await post('/pet/do', { id: 'drop', path });
+    const reply = await post('/pet/do', { id: 'drop', path, text: input.value.trim() });
+    if (reply.ok) input.value = '';
     if (reply.ok && reply.turn != null) { startAnswer(reply.turn); return; }
     if (reply.ok) {                     // a recording: show Creative studio, its result lands there
-      live.wasWorking = true; phaseEl.textContent = 'Listening to the recording…'; openPanel('studio'); return;
+      live.wasWorking = true; phaseEl.textContent = 'Working on it…'; openPanel('studio'); return;
     }
     phaseEl.textContent = reply.error || 'Something went wrong.';
   }

@@ -45,6 +45,11 @@ class Measurements:
     model: str = ""
     device: str = ""
     gpu_note: str = ""  # why the GPU part is missing, if it is
+    # PC Score v2: how fast the newer apps are on this rig. Shown on the card, not part of the total,
+    # so totals stay comparable with every earlier run and with the leaderboard.
+    video_fps: float = 0.0  # 640 x 360 frames upscaled to twice the size, per second
+    image_seconds: float = 0.0  # the last 1024 px picture painted on this PC
+    transcribe_x: float = 0.0  # the last transcript: how many times faster than the recording
 
     @property
     def has_gpu(self) -> bool:
@@ -118,6 +123,55 @@ def gpu_ai(base_url: str, runs: int = 3) -> tuple[float, float]:
     return max(pp), max(tg)
 
 
+VIDEO_FRAMES = 48
+
+
+def gpu_video(exe, frames: int = VIDEO_FRAMES) -> float:
+    """Frames per second for upscaling small synthetic frames to twice their size (Real-ESRGAN,
+    through Vulkan). Includes loading the model once, as a real video does."""
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    from PIL import Image, ImageDraw
+    with tempfile.TemporaryDirectory(prefix="maxio-score-") as tmp:
+        small, large = Path(tmp) / "in", Path(tmp) / "out"
+        small.mkdir()
+        large.mkdir()
+        for i in range(frames):  # moving bars and text: edges to sharpen, the same on every PC
+            frame = Image.new("RGB", (640, 360), (18, 24, 36))
+            draw = ImageDraw.Draw(frame)
+            for bar in range(12):
+                x = (bar * 60 + i * 7) % 700 - 30
+                draw.rectangle((x, 40 + bar * 22, x + 34, 56 + bar * 22), fill=(226 - bar * 12, 68 + bar * 9, 92))
+            draw.text((24, 320), f"maxio frame {i:03d}", fill=(230, 235, 242))
+            frame.save(small / f"{i:04d}.jpg", quality=92)
+        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        started = time.perf_counter()
+        r = subprocess.run([str(exe), "-i", str(small), "-o", str(large), "-n", "realesr-animevideov3", "-s", "2",
+                            "-f", "jpg"], cwd=Path(exe).parent, capture_output=True, timeout=180, creationflags=flags)
+        elapsed = time.perf_counter() - started
+        done = sum(1 for _ in large.iterdir())
+    if r.returncode != 0 or done < frames:
+        raise RuntimeError("the upscale engine did not finish")
+    return frames / elapsed
+
+
+def from_use(m: Measurements) -> None:
+    """Speeds the user already got in real use: the last picture and the last transcript."""
+    try:
+        from ..studio import images, speech
+        pictures = [p for p in images.recent(6) if p.get("seconds") and p.get("width") == 1024]
+        if pictures:
+            m.image_seconds = float(pictures[0]["seconds"])
+        last = speech.recent(1)
+        t = speech.load(last[0]["id"]) if last else None
+        if t is not None and t.seconds > 0 and t.audio_seconds >= 30:
+            m.transcribe_x = round(t.audio_seconds / t.seconds, 1)
+    except Exception:
+        pass  # these are extras: never fail a score run over them
+
+
 def run_all(progress: Progress | None = None, borrow_gpu=None) -> Measurements:
     """The full ~60 s run. ``borrow_gpu`` is a context manager yielding a running
     LlamaServer or None (see AiService.borrow)."""
@@ -150,5 +204,14 @@ def run_all(progress: Progress | None = None, borrow_gpu=None) -> Measurements:
                 m.device = server.device or ""
             except Exception as exc:  # report, don't crash the whole run
                 m.gpu_note = f"GPU test failed: {exc}"
+    try:  # only if the upscale engine is already on this PC: a score run never downloads anything
+        from ..studio import upscale
+        exe = upscale.engine_exe()
+        if exe is not None:
+            say("Graphics card: video upscaling", 0.90)
+            m.video_fps = round(gpu_video(exe), 1)
+    except Exception:
+        m.video_fps = 0.0
+    from_use(m)
     say("Done", 1.0)
     return m
