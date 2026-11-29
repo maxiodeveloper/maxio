@@ -1,14 +1,13 @@
 {
-  "version": "0.10.0",
-  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.10.0/maxio-setup-0.10.0.exe",
-  "sha256": "40970f5d3cdaf75241358363a9d986c28df3c1fd8f2a44b476d8348ffd03cf25",
-  "size": 39062891,
-  "notes": "Video upscaling on your GPU, and PC Score v2.",
+  "version": "0.10.1",
+  "url": "https://github.com/maxiodeveloper/maxio/releases/download/v0.10.1/maxio-setup-0.10.1.exe",
+  "sha256": "df100b71e9a912f9fbd7032b3bf15214977ab78b152d3a40629349a0ebc85914",
+  "size": 39062348,
+  "notes": "Video upscaling on your GPU, working this time, and PC Score v2.",
   "changes": [
+    "Fixed: video upscaling stopped with an error right after it started in 0.10.0. It now runs to the end.",
     "Video upscaling: make a video twice as large and sharper on your own graphics card, sound included. Type /upscale, say \"upscale this video\", or type upscale and drop the file onto the core.",
-    "Pictures too: a picture comes out four times as large.",
-    "The result is saved next to the original and never replaces it.",
-    "PC Score v2: the score run now also measures video upscaling and shows how fast pictures and transcripts are on your rig. The total is calculated as before, so old scores and the leaderboard stay comparable.",
-    "The list of what your rig can run now shows Trading desk, Creative studio and On-chain guard as ready."
+    "Pictures come out four times as large. Results are saved next to the original and never replace it.",
+    "PC Score v2: the score run also measures video upscaling and shows how fast pictures and transcripts are on your rig. The total is calculated as before."
   ]
 }
