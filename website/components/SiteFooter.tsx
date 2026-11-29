@@ -31,7 +31,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
     links: [
       ["Privacy", "/#privacy"],
       ["Hardware", "/#hardware"],
-      ["Roadmap", "/#roadmap"],
+      ["Roadmap", "/roadmap/"],
       ["FAQ", "/#faq"],
     ],
   },

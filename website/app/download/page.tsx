@@ -89,6 +89,7 @@ export default function DownloadPage() {
             <a href="/#apps">Apps</a>
             <a href="/#how">How it works</a>
             <a href="/#privacy">Privacy</a>
+            <a href="/roadmap/">Roadmap</a>
             <a href="/#faq">FAQ</a>
             <a href="/download" aria-current="page">
               Download
