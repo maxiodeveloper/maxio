@@ -92,6 +92,15 @@ Milestones done:
   `maxio/pet/shell.py` owns the window, shortcut and tray and starts the app as a windowless
   server; `maxio/pet/page.py` and `assets/pet.js` are what it shows. Windows only.
 
+- **One input** (`maxio/pet/router.py`, since 0.9.1): nobody picks a feature first. The ask line takes
+  everything. A `/command` is exact (`/image`, `/chart`, `/pdf`, `/transcribe`, `/brief`, `/score`,
+  `/guard`, `/update`, `/help`; typing `/` lists them). Unmistakable sentences ("read this chart", "draw a
+  fox") are matched by rule. A sentence that only mentions a feature is sorted by the chat model with a
+  one-word answer (about 0.13 s when the model is awake; never when it is asleep or busy), and two plain
+  checks stop it from turning a general question into an action. Plain questions skip all of that. Files,
+  pictures, addresses and things to sign are recognised by what they are; a picture without candles is
+  described instead of being read as a chart. Spoken sentences go through the same input.
+
 - **M11 On-chain guard** (`maxio/guard/`, lives in the pet only): read-only checks on EVM chains.
   Paste a wallet address into the ask line and maxio lists every approval still in force
   (`approvals.py`: all Approval and ApprovalForAll events of the address, then `allowance()` asked

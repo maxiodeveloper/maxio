@@ -19,6 +19,7 @@ from ..desk.brief import TONE_WORDS
 from ..home import stamp
 from ..score import store as score_store
 from .. import __version__, settings
+from . import router
 from ..guard import approvals as guard_approvals
 from ..guard import chains as guard_chains
 from ..guard import store as guard_store
@@ -27,6 +28,9 @@ from ..guard import words as guard_words
 from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, UPDATE
 from ..studio import images, speech
 
+PICTURE_SYSTEM = ("You look at a picture the user shared and answer their question about it in a few short "
+                  "paragraphs. Say only what you can see or read in it. If it is a price chart, describe the trend "
+                  "and the levels that stand out, and end with: Not financial advice.")
 IMAGE_COMMAND = "/image"
 CHART_COMMAND = "/chart"
 SCREEN_KEEP = 180.0  # seconds a remembered screenshot stays usable
@@ -170,7 +174,11 @@ def guard_input(question: str) -> dict | None:
     return None
 
 
-PANELS = {"guard": guard_panel, "score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel, "update": update_panel}
+def help_panel() -> dict:
+    return {"title": "What I understand", "big": "", "text": router.help_text(), "actions": []}
+
+
+PANELS = {"help": help_panel, "guard": guard_panel, "score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel, "update": update_panel}
 
 
 def panel(key: str) -> dict | None:
@@ -335,9 +343,13 @@ def read_chart(data: bytes, question: str = "") -> dict:
         b64, png = chart.prepare(data)
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
-    asked = question.strip() or chart.DEFAULT_QUESTION
-    survey, brief = chart.plan(png, asked)
     turn = AI.snapshot().turn
-    if not AI.look(b64, asked, chart.SYSTEM, chart.finish, survey, brief):
+    if chart.shapes.measure(png) is None:  # no candles in it: look at it as a picture, not as a chart
+        started = AI.look(b64, question.strip() or "What is in this picture?", PICTURE_SYSTEM)
+    else:
+        asked = question.strip() or chart.DEFAULT_QUESTION
+        survey, brief = chart.plan(png, asked)
+        started = AI.look(b64, asked, chart.SYSTEM, chart.finish, survey, brief)
+    if not started:
         return {"ok": False, "error": _busy_elsewhere() or "The AI is waking up. Paste it again in a few seconds."}
     return {"ok": True, "turn": turn}

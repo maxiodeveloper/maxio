@@ -310,6 +310,18 @@
       live.asking = false; live.painting = reply.before || 'none'; live.panel = null; input.value = '';
       live.wasWorking = true; phaseEl.textContent = 'Painting…'; return;
     }
+    if (reply.ok && reply.pick) {            // "read a PDF", "transcribe a recording": choose the file now
+      live.asking = false; input.value = '';
+      if (!shell()) { phaseEl.textContent = 'Choosing a file works in the maxio pet. Here, drop the file onto me.'; return; }
+      phaseEl.textContent = 'Choose the file…';
+      const path = await shell().pick_file(reply.pick);
+      if (!path) { phaseEl.textContent = ''; return; }
+      const started = await post('/pet/do', { id: reply.do, path });
+      if (started.ok && started.turn != null) { startAnswer(started.turn); return; }
+      if (started.ok) { live.wasWorking = true; phaseEl.textContent = 'Listening to the recording…'; openPanel('studio'); return; }
+      phaseEl.textContent = started.error || 'Something went wrong.'; return;
+    }
+    if (reply.ok && reply.turn != null && !reply.painting) { input.value = ''; startAnswer(reply.turn); return; }
     if (reply.ok && reply.panel) {          // the guard took it: an address, or something about to be signed
       live.asking = false; input.value = ''; phaseEl.textContent = ''; live.wasWorking = true; openPanel(reply.panel); return;
     }
@@ -327,12 +339,9 @@
     const heard = await post('/pet/listen', {});
     live.listening = false; mic.classList.remove('on'); mic.textContent = 'Speak · F2';
     if (!heard.ok) { phaseEl.textContent = heard.error || 'I did not catch that.'; return; }
-    input.value = heard.heard;
-    if (heard.kind === 'chart') followUp(await post('/pet/do', { id: 'chart', text: '' }));
-    else if (heard.kind === 'image') { input.value = '/image ' + heard.text; ask(); }
-    else if (heard.kind === 'brief') openPanel('desk');
-    else if (heard.kind === 'score') openPanel('score');
-    else if (heard.kind === 'ask') { input.value = heard.text; ask(); }
+    if (heard.kind === 'none') { phaseEl.textContent = 'I only heard my name.'; return; }
+    input.value = heard.text || heard.heard;      // spoken words go through the same one input as typed ones
+    ask();
   }
   function followUp(reply) {            // an action that may start an answer
     if (reply.ok && reply.turn != null) { input.value = ''; startAnswer(reply.turn); }
@@ -438,12 +447,19 @@
   canvas.addEventListener('mousemove', e => { live.hover = Math.hypot(e.clientX - view.x, e.clientY - view.y) < view.r * 1.4; });
   canvas.addEventListener('mouseleave', () => { live.hover = false; });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+  input.addEventListener('input', () => {              // typing "/" lists the commands that fit
+    const typed = input.value;
+    if (!typed.startsWith('/') || typed.includes(' ')) { if (live.hinting) { phaseEl.textContent = ''; live.hinting = false; } return; }
+    const fits = (window.MAXIO_COMMANDS || []).filter(c => c[0].startsWith(typed.toLowerCase()));
+    phaseEl.textContent = fits.length === 1 ? fits[0][0] + ': ' + fits[0][1] : fits.map(c => c[0]).join('  ') || 'No such command. /help lists them.';
+    live.hinting = true;
+  });
   document.addEventListener('paste', async e => {      // a pasted screenshot is a chart to read
     if (view.mode === 'idle') return;
     const item = [...((e.clipboardData && e.clipboardData.items) || [])].find(it => it.type.startsWith('image/'));
     if (!item) return;
     e.preventDefault();
-    phaseEl.textContent = 'Looking at the chart…';
+    phaseEl.textContent = 'Taking a look…';
     let reply;
     try {
       reply = await (await fetch('/pet/chart?q=' + encodeURIComponent(input.value.trim()), { method: 'POST',

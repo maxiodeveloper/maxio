@@ -17,7 +17,7 @@ from nicegui import app
 from ..ai.catalog import pick_model
 from ..ai.server import installed
 from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE
-from . import apps, voice
+from . import apps, router, voice
 from ..desk import store as desk_store
 
 CHAT_TITLE = "From the core"  # the one chat that holds what was asked through the pet
@@ -50,6 +50,7 @@ body.open .ring > * { pointer-events: auto; }
   color: var(--ui-text); font-size: 15px; font-weight: 600; text-shadow: 0 0 18px rgba(5,7,11,.95), 0 0 6px rgba(5,7,11,.9); }
 .app small { display: block; font-size: 12px; font-weight: 400; color: var(--ui-muted); margin-top: 3px; }
 .app:hover { color: var(--ui-heat-4); }
+#ring .app { display: none; }  /* one input: nobody has to pick a feature first */
 .app.soon, .app.soon:hover { color: var(--ui-faint); cursor: default; font-weight: 500; }
 #ask { position: absolute; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; }
 #ask input { width: 100%; box-sizing: border-box; background: transparent; border: 0; outline: 0; text-align: center;
@@ -93,13 +94,13 @@ body.open #hint { opacity: 1; transition-delay: .5s; }
 <canvas id="core" aria-label="maxio"></canvas>
 <div class="ring" id="ring">
   <div id="ask"><input id="q" type="text" maxlength="2000" autocomplete="off" spellcheck="false"
-       placeholder="Ask anything. It stays on this PC."><div id="phase"></div>
+       placeholder="Ask, paste or drop anything. / for commands"><div id="phase"></div>
        <div id="setup"></div>
        <div id="mic" title="The microphone is on only while you speak">Speak · F2</div></div>
   <div id="answer"></div>
 </div>
 <div id="hint">Esc sends maxio back · Ctrl + Space calls it · Not financial advice</div>
-<script>window.MAXIO_APPS = __APPS__;</script>
+<script>window.MAXIO_APPS = __APPS__; window.MAXIO_COMMANDS = __COMMANDS__;</script>
 <script src="/assets/pet.js"></script>
 </body></html>
 """
@@ -109,7 +110,8 @@ def page_html() -> str:
     # The script's address changes whenever the file does, so an updated maxio never runs a cached copy.
     script = Path(__file__).resolve().parents[1] / "assets" / "pet.js"
     stamp = int(script.stat().st_mtime) if script.exists() else 0
-    return (PAGE.replace("__APPS__", json.dumps(APPS))
+    commands = [[name, what] for name, _, what in router.COMMANDS]
+    return (PAGE.replace("__APPS__", json.dumps(APPS)).replace("__COMMANDS__", json.dumps(commands))
             .replace('src="/assets/pet.js"', f'src="/assets/pet.js?v={stamp}"'))
 
 
@@ -173,25 +175,64 @@ async def pet_ask_route(request: Request) -> JSONResponse:
     guarded = apps.guard_input(question)  # an address, something to sign, or a secret: never goes to the AI
     if guarded is not None:
         return JSONResponse(guarded)
-    chart_question = apps.is_chart_command(question)
-    if chart_question is not None:  # "/chart" reads the chart that was on screen when the pet was called
-        return JSONResponse(apps.do("chart", pet_chat(), text=chart_question))
-    picture = apps.is_image_command(question)
-    if picture is not None:  # "/image a red fox" paints instead of answering
+    return JSONResponse(dispatch(question))
+
+
+def _sort_with_ai(prompt: str) -> str | None:
+    """One word from the chat model, but only when it is awake and free: working out what a
+    sentence is for must never make anyone wait for a model to load."""
+    snap = AI.snapshot()
+    if snap.stage != "ready" or snap.busy:
+        return None
+    with AI.borrow(timeout=3) as server:
+        if server is None:
+            return None
+        try:
+            return server.chat([{"role": "user", "content": prompt}], max_tokens=3, temperature=0).text
+        except Exception:
+            return None
+
+
+def dispatch(question: str) -> dict:
+    """The one input: a /command, or a sentence the router (and, when unsure, the AI) sorts."""
+    cmd = router.command(question)
+    if cmd and cmd[0] == "?":
+        return {"ok": False, "error": f"I do not know {cmd[1][:20]}. Type /help to see what I understand."}
+    kind, words = (cmd[0][1:], cmd[1]) if cmd else router.route(question, _sort_with_ai)
+    chat = pet_chat()
+    if kind == "pdf" and not cmd and AI.store.chunks(chat):
+        kind = "chat"  # a PDF is already attached to this chat: the sentence is about that one
+    if kind == "help":
+        return {"ok": True, "panel": "help"}
+    if kind == "update":
+        UPDATE.check()
+        return {"ok": True, "panel": "update"}
+    if kind == "guard" and words:
+        return apps.guard_input(words) or {"ok": True, "panel": "guard"}
+    if kind in ("brief", "score", "guard"):
+        return {"ok": True, "panel": {"brief": "desk"}.get(kind, kind)}
+    if kind in ("pdf", "transcribe"):  # the page opens the file dialog, then sends the file to that action
+        return {"ok": True, "pick": "pdf" if kind == "pdf" else "audio",
+                "do": "ai.pdf" if kind == "pdf" else "studio.transcribe"}
+    if kind == "chart":  # the chart that was on screen when the pet was called
+        return apps.do("chart", chat, text=words)
+    if kind == "image":
+        if not words:
+            return {"ok": False, "error": "Say what to paint, for example: /image a red fox in the snow"}
         before = IMAGES.result_id  # the page shows the picture once this id changes
-        return JSONResponse({**apps.do("image", pet_chat(), text=picture), "painting": True, "before": before})
+        return {**apps.do("image", chat, text=words), "painting": True, "before": before}
     if not installed(AI.vram_gb):
-        return JSONResponse({"ok": False, "error": "I need my AI model first. Choose Download now below."})
+        return {"ok": False, "error": "I need my AI model first. Choose Download now below."}
     AI.start()  # does nothing when the engine is already running
     turn = AI.snapshot().turn
-    if AI.ask(pet_chat(), question):
-        return JSONResponse({"ok": True, "turn": turn})
+    if AI.ask(chat, question):
+        return {"ok": True, "turn": turn}
     snap = AI.snapshot()
     if snap.stage == "error":
-        return JSONResponse({"ok": False, "error": snap.error or "The AI engine could not start."})
+        return {"ok": False, "error": snap.error or "The AI engine could not start."}
     # The engine is still loading the model, or finishing another answer: the page asks again shortly.
-    return JSONResponse({"ok": False, "wait": True,
-                         "error": "Waking up the AI" if snap.stage != "ready" else "Finishing another answer"})
+    return {"ok": False, "wait": True,
+            "error": "Waking up the AI" if snap.stage != "ready" else "Finishing another answer"}
 
 
 @app.get("/pet/app/{key}")
