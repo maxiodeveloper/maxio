@@ -143,6 +143,12 @@ def candidates(logs: list[dict]) -> dict[tuple[str, str, str], tuple[int, int, s
 def judge(a: Approval) -> None:
     """Set ``risk`` and the reasons, in plain words."""
     who = a.spender_label or "a contract maxio does not recognise"
+    if a.kind == "collection" and not a.by_owner:
+        # Nobody can set this for you with a signature, so the event is made up by the collection itself.
+        a.risk = "low"
+        a.reasons = ["A spam NFT that fakes a permission so it shows up in tools like this one. Ignore it and "
+                     "do not visit any site it names."]
+        return
     if not a.spender_is_contract:
         a.risk = "high"
         a.reasons = ["The spender is a plain wallet address, not an app. Real apps use contracts; a personal "
@@ -173,7 +179,7 @@ def scan(chain: Chain, owner: str, progress: Callable[[str], None] = lambda text
     capped = len(pairs) > MAX_PAIRS
     pairs = pairs[:MAX_PAIRS]
 
-    progress(f"Checking {len(pairs)} permissions against the chain")
+    progress(f"Checking {len(pairs)} permission{'' if len(pairs) == 1 else 's'} against the chain")
 
     def question(key: tuple[str, str, str]) -> tuple[str, list]:
         token, spender, kind = key

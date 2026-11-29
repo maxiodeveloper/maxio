@@ -24,8 +24,8 @@ def test_page_is_bare_and_lists_the_apps():
     assert "background: transparent" in html and "/assets/pet.js?v=" in html
     assert "__APPS__" not in html and '"Private AI"' in html
     opened = [a for a in page.APPS if a["path"]]
-    assert {a["path"] for a in opened} == {"/ai", "/score", "/desk", "/studio"}
-    assert all(a["path"] == "" for a in page.APPS if a["key"] in ("guard", "earn"))
+    assert {a["path"] for a in opened} == {"/ai", "/score", "/desk", "/studio", "pet"}
+    assert all(a["path"] == "" for a in page.APPS if a["key"] == "earn")
 
 
 def test_state_reports_idle_engine(monkeypatch):
@@ -62,7 +62,8 @@ def test_every_linked_app_has_a_panel(tmp_path, monkeypatch):
         if app_entry["path"]:
             pnl = apps.panel(app_entry["key"])
             assert pnl and pnl["title"] == app_entry["label"] and pnl["text"]
-            assert any(a["id"].startswith("open:/") for a in pnl["actions"])
+            if app_entry["path"] != "pet":  # the guard lives only in the pet: no classic screen to open
+                assert any(a["id"].startswith("open:/") for a in pnl["actions"])
     assert apps.panel("nope") is None
     assert apps.panel("score")["big"] == ""  # nothing measured in an empty home
     assert "Not measured yet" in apps.panel("score")["text"]

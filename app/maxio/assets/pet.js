@@ -310,6 +310,9 @@
       live.asking = false; live.painting = reply.before || 'none'; live.panel = null; input.value = '';
       live.wasWorking = true; phaseEl.textContent = 'Painting…'; return;
     }
+    if (reply.ok && reply.panel) {          // the guard took it: an address, or something about to be signed
+      live.asking = false; input.value = ''; phaseEl.textContent = ''; live.wasWorking = true; openPanel(reply.panel); return;
+    }
     if (reply.ok) { input.value = ''; startAnswer(reply.turn); return; }
     if (reply.wait && live.waits++ < 60 && view.mode !== 'idle') {
       phaseEl.textContent = reply.error + '…'; setTimeout(() => send(question), 1500); return;

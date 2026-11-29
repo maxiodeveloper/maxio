@@ -103,6 +103,15 @@ def test_a_scan_reports_what_is_still_in_force_and_how_bad_it_is(monkeypatch):
     assert report.approvals[0].by_owner is True  # what the owner really sent comes first
 
 
+def test_a_spam_collection_faking_a_permission_is_not_an_alarm():
+    fake = ap.Approval(TOKEN, WALLET, "collection", allowance=1, spender_is_contract=False, by_owner=False)
+    ap.judge(fake)
+    assert fake.risk == "low" and "spam" in fake.reasons[0]
+    real = ap.Approval(TOKEN, WALLET, "collection", allowance=1, spender_is_contract=False, by_owner=True)
+    ap.judge(real)
+    assert real.risk == "high"
+
+
 def test_a_chain_without_free_history_says_so():
     with pytest.raises(ap.NoHistory):
         ap.scan(chains.BY_KEY["base"], OWNER)
@@ -160,3 +169,42 @@ def test_signatures_that_move_tokens_are_called_out():
     login = tx.check(json.dumps({"primaryType": "Login", "domain": {"name": "Some site"}, "types": {}, "message": {}}), ETH)
     assert login.level == "note"
     assert tx.check("0x" + "00" * 32, ETH).level == "danger"
+
+
+# ---- in the pet ------------------------------------------------------------------------------------
+def test_secrets_are_refused_and_never_reach_the_ai(tmp_path, monkeypatch):
+    from maxio.ai import download
+    from maxio.guard import words
+    from maxio.pet import apps
+    monkeypatch.setattr(download, "data_dir", lambda: tmp_path)
+    seed = "abandon ability able about above absent absorb abstract absurd abuse access accident"
+    assert words.looks_secret(seed) and words.looks_secret("ab" * 32)
+    assert not words.looks_secret("what is the best way to cook rice for two people today")
+    assert apps.guard_input(seed) == {"ok": True, "panel": "guard"}
+    assert "STOP" in apps.GUARD.note and "abandon" not in apps.GUARD.note
+    assert apps.guard_input("Why is the sky blue?") is None  # ordinary questions go to the AI
+
+
+def test_an_address_typed_into_the_pet_is_watched_and_scanned(tmp_path, monkeypatch):
+    from maxio.ai import download
+    from maxio.guard import store
+    from maxio.pet import apps
+    monkeypatch.setattr(download, "data_dir", lambda: tmp_path)
+    started = []
+    monkeypatch.setattr(apps.GUARD, "scan", lambda address: started.append(address) or True)
+    apps.GUARD.note = ""
+    assert apps.guard_input(OWNER) == {"ok": True, "panel": "guard"}
+    assert started == [keccak.checksum(OWNER)] and store.load()["addresses"] == started
+    store.remember(started[0], {"high": 1, "medium": 0, "low": 2}, "**Ethereum**: 1 to look at.")
+    panel = apps.panel("guard")
+    assert "1 to look at" in panel["text"] and [a["id"] for a in panel["actions"]] == ["guard.scan", "guard.forget"]
+    assert apps.do("guard.forget", 1) == {"ok": True} and store.load()["addresses"] == []
+    assert "never ask for a seed phrase" in apps.panel("guard")["text"]
+
+
+def test_something_to_sign_typed_into_the_pet_gets_a_verdict(monkeypatch):
+    from maxio.pet import apps
+    fake_chain(monkeypatch, {}, {WALLET: "0x"}, {})
+    assert apps.guard_input(f"{TOKEN} {tx.APPROVE}{ap.pad(WALLET)}{'f' * 64}") == {"ok": True, "panel": "guard"}
+    assert "DANGER" in apps.GUARD.note and "Checked on Ethereum" in apps.GUARD.note
+    assert apps.guard_input("0x1234")["ok"] is False

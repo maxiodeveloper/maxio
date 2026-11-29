@@ -92,6 +92,20 @@ Milestones done:
   `maxio/pet/shell.py` owns the window, shortcut and tray and starts the app as a windowless
   server; `maxio/pet/page.py` and `assets/pet.js` are what it shows. Windows only.
 
+- **M11 On-chain guard** (`maxio/guard/`, lives in the pet only): read-only checks on EVM chains.
+  Paste a wallet address into the ask line and maxio lists every approval still in force
+  (`approvals.py`: all Approval and ApprovalForAll events of the address, then `allowance()` asked
+  again today), judged in plain words: a personal wallet as spender is HIGH, unlimited to an unknown
+  contract is MEDIUM, known apps and limited amounts are LOW; approvals the owner did not send
+  (permits, or spam tokens faking events) are marked. Paste what a wallet asks you to sign
+  (`tx.py`: address and data, a transaction as JSON, or an EIP-712 message) and maxio says what it
+  would do: approvals, transfers, bundles hiding approvals, permits, marketplace orders, blind
+  hashes. A seed phrase or private key typed into the ask line is refused and never reaches the AI.
+  Network: public RPC endpoints only (`chains.py`), read methods only (`rpc.py` refuses anything
+  else), no keys. Full approval history is free on Ethereum, Arbitrum, Optimism and Polygon; Base and
+  BNB Chain can check a transaction but cannot list old approvals yet. Keccak-256 is implemented in
+  `keccak.py` so selectors are computed, not copied.
+
 UI design: "light core" (`../design/app-redesign/`). The home screen draws maxio as a
 core of light filaments with every app as a light form on its X and Y axes. Opened apps
 (PC Score, Private AI, Trading desk, the rig detail page) share a header where a mini core is the Home button and every app

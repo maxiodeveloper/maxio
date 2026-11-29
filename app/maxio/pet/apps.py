@@ -19,7 +19,12 @@ from ..desk.brief import TONE_WORDS
 from ..home import stamp
 from ..score import store as score_store
 from .. import __version__, settings
-from ..state import AI, DESK, IMAGES, SCORE, STUDIO, UPDATE
+from ..guard import approvals as guard_approvals
+from ..guard import chains as guard_chains
+from ..guard import store as guard_store
+from ..guard import tx as guard_tx
+from ..guard import words as guard_words
+from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, UPDATE
 from ..studio import images, speech
 
 IMAGE_COMMAND = "/image"
@@ -119,7 +124,53 @@ def update_panel() -> dict:
             "actions": [{"id": "update.now", "label": "Update now"}, {"id": "update.skip", "label": "Not now"}]}
 
 
-PANELS = {"score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel, "update": update_panel}
+def guard_panel() -> dict:
+    """On-chain guard: the last verdict, and what the watched addresses looked like last time."""
+    data = guard_store.load()
+    parts = [GUARD.note] if GUARD.note else []
+    if GUARD.busy:
+        parts.append(f"{GUARD.phase}… This reads the whole history of the address and takes up to a minute.")
+    for address in data["addresses"]:
+        seen = data["last"].get(address)
+        if seen:
+            parts.append(f"**{guard_words.short(address)}** · checked {_when(seen['at']).lower()}\n\n{seen['text']}")
+        elif not GUARD.busy:
+            parts.append(f"**{guard_words.short(address)}** · not checked yet")
+    if GUARD.error:
+        parts.append(GUARD.error)
+    actions = []
+    if data["addresses"] and not GUARD.busy:
+        actions = [{"id": "guard.scan", "label": "Scan again"}, {"id": "guard.forget", "label": "Forget this address"}]
+    if not data["addresses"]:
+        parts.append(guard_words.INTRO)
+    return {"title": "On-chain guard", "big": "", "text": "\n\n".join(parts), "actions": actions}
+
+
+def guard_input(question: str) -> dict | None:
+    """Text typed into the ask line that is meant for the guard, not for the AI: a wallet address,
+    something a wallet asks to sign, or (never to be kept) a secret. None for anything else."""
+    q = question.strip()
+    if guard_words.looks_secret(q):
+        GUARD.note = "**STOP.** " + guard_words.SECRET
+        return {"ok": True, "panel": "guard"}
+    if guard_approvals.is_address(q):
+        address = guard_store.watch(q)
+        if not GUARD.scan(address):
+            return {"ok": False, "error": "A scan is already running. Give it a moment."}
+        return {"ok": True, "panel": "guard"}
+    named = ":" in q[:13] and "0x" in q and guard_chains.find(q.split(":")[0]) is not None
+    if q[:2].lower() == "0x" or (q.startswith("{") and "primaryType" in q) or named:
+        try:
+            GUARD.check(q)
+        except guard_tx.Unreadable as exc:
+            return {"ok": False, "error": str(exc)}
+        except Exception:
+            return {"ok": False, "error": "The chain could not be reached. Check the internet connection."}
+        return {"ok": True, "panel": "guard"}
+    return None
+
+
+PANELS = {"guard": guard_panel, "score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel, "update": update_panel}
 
 
 def panel(key: str) -> dict | None:
@@ -188,6 +239,14 @@ def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
     if action == "update.install":
         problem = UPDATE.install()
         return {"ok": False, "error": problem} if problem else {"ok": True, "quit": True}
+    if action in ("guard.scan", "guard.forget"):
+        watched = guard_store.load()["addresses"]
+        if not watched:
+            return {"ok": False, "error": "No address is being watched."}
+        if action == "guard.forget":
+            guard_store.forget(watched[0])
+            return {"ok": True}
+        return {"ok": True} if GUARD.scan(watched[0]) else {"ok": False, "error": "A scan is already running."}
     if action == "ai.setup":  # download the AI model (once) and start the engine
         AI.start()
         return {"ok": True}

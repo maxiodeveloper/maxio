@@ -44,6 +44,8 @@ SETTINGS_CSS = """
 NETWORK = [
     ("AI engines and models", "downloaded once from GitHub and Hugging Face, checked against a fixed fingerprint"),
     ("Morning brief", "public news headlines from six RSS feeds, only when a brief is made"),
+    ("On-chain guard", "only when you paste an address or a transaction: public blockchain endpoints see that "
+                       "address and your IP address, nothing else"),
     ("Update check", "one small public file a day, if switched on above"),
     ("Everything else", "your questions, documents, charts, memory and scores stay on this PC"),
 ]

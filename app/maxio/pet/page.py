@@ -16,7 +16,7 @@ from nicegui import app
 
 from ..ai.catalog import pick_model
 from ..ai.server import installed
-from ..state import AI, DESK, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE
+from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE
 from . import apps, voice
 from ..desk import store as desk_store
 
@@ -29,7 +29,7 @@ APPS = [
     {"key": "score", "label": "PC Score", "hint": "Measure this rig", "path": "/score", "at": [-1, 0]},
     {"key": "desk", "label": "Trading desk", "hint": "Brief and charts", "path": "/desk", "at": [0, -1]},
     {"key": "studio", "label": "Creative studio", "hint": "Transcripts and images", "path": "/studio", "at": [0, 1]},
-    {"key": "guard", "label": "On-chain guard", "hint": "Soon", "path": "", "at": [1.75, 0]},
+    {"key": "guard", "label": "On-chain guard", "hint": "Approvals, signing", "path": "pet", "at": [1.75, 0]},
     {"key": "earn", "label": "Earn mode", "hint": "Later", "path": "", "at": [-1.75, 0]},
 ]
 
@@ -59,7 +59,7 @@ body.open .ring > * { pointer-events: auto; }
 #ask input:focus { border-bottom-color: var(--ui-accent); }
 #phase { font: 12px var(--ui-mono); color: var(--ui-accent); margin-top: 10px; min-height: 16px; }
 #setup { display: none; margin-top: 10px; font-size: 14px; line-height: 1.5; color: var(--ui-text);
-  text-shadow: 0 0 12px rgba(5,7,11,.95); max-width: 520px; }
+  text-shadow: 0 0 12px rgba(5,7,11,.95); max-width: 400px; }
 #setup .get { color: var(--ui-heat-4); cursor: pointer; font-weight: 600; white-space: nowrap; }
 #setup .get:hover { text-decoration: underline; }
 #mic { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--ui-muted); cursor: pointer;
@@ -128,7 +128,7 @@ _calls = {"n": 0}
 def state() -> dict:
     """What the page needs to behave: whether something is working, and the answer so far."""
     s = AI.snapshot()
-    others = [(SCORE.busy, SCORE.phase), (DESK.busy, DESK.phase), (STUDIO.busy, STUDIO.phase),
+    others = [(GUARD.busy, GUARD.phase), (SCORE.busy, SCORE.phase), (DESK.busy, DESK.phase), (STUDIO.busy, STUDIO.phase),
               (IMAGES.busy, IMAGES.phase)]
     phase = s.phase if s.busy else next((p for busy, p in others if busy), "")
     fetching = s.stage in ("engine", "model")  # the one-time download of the AI engine and model
@@ -170,6 +170,9 @@ async def pet_ask_route(request: Request) -> JSONResponse:
         question = ""
     if not question:
         return JSONResponse({"ok": False, "error": "Type a question first."}, status_code=400)
+    guarded = apps.guard_input(question)  # an address, something to sign, or a secret: never goes to the AI
+    if guarded is not None:
+        return JSONResponse(guarded)
     chart_question = apps.is_chart_command(question)
     if chart_question is not None:  # "/chart" reads the chart that was on screen when the pet was called
         return JSONResponse(apps.do("chart", pet_chat(), text=chart_question))

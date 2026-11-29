@@ -317,3 +317,53 @@ class ImageRun:
 
 
 IMAGES = ImageRun()
+
+
+class GuardRun:
+    """On-chain guard: one address scan at a time, and the last "check before you sign" verdict.
+    Read-only: see maxio/guard/rpc.py for the list of methods that can be sent at all."""
+
+    def __init__(self) -> None:
+        self.busy, self.phase, self.error = False, "", ""
+        self.note = ""  # the last verdict or warning, shown at the top of the panel
+        self._lock = threading.Lock()
+
+    def scan(self, address: str) -> bool:
+        with self._lock:
+            if self.busy:
+                return False
+            self.busy, self.phase, self.error, self.note = True, "Looking up this address", "", ""
+        threading.Thread(target=self._scan, args=(address,), daemon=True, name="guard-scan").start()
+        return True
+
+    def _scan(self, address: str) -> None:
+        from .guard import approvals, chains, store, words
+        reports, failed = [], []
+        try:
+            for chain in chains.CHAINS:
+                if not chain.history:
+                    continue
+                try:
+                    reports.append(approvals.scan(chain, address, lambda text: setattr(self, "phase", text)))
+                except Exception:
+                    failed.append(chain.name)
+            if not reports:
+                self.error = "The chains could not be reached. Check the internet connection and try again."
+            counts = {risk: sum(r.count(risk) for r in reports) for risk in approvals.RISKS}
+            store.remember(address, counts, words.scan_report(address, reports, failed))
+        except Exception as exc:
+            self.error = f"The scan failed: {exc}"
+        finally:
+            self.busy, self.phase = False, ""
+
+    def check(self, text: str) -> None:
+        """Judge a pasted transaction or message. Raises guard.tx.Unreadable."""
+        from .guard import chains, tx, words
+        chain, rest = chains.BY_KEY["ethereum"], text.strip()
+        head, colon, tail = rest.partition(":")
+        if colon and len(head) <= 12 and chains.find(head):  # "base: 0x... 0x..."
+            chain, rest = chains.find(head), tail
+        self.note = words.verdict_report(tx.check(rest, chain)) + f"\n\nChecked on {chain.name}."
+
+
+GUARD = GuardRun()
