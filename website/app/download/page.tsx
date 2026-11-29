@@ -21,9 +21,30 @@ const ALL = releases as Release[];
 const LATEST = ALL[0];
 const EARLIER = ALL.slice(1);
 
+const DOWNLOAD_TITLE = `Download maxio ${LATEST.version} for Windows`;
+const PREVIEW = { url: "/og.jpg", width: 1200, height: 630, alt: "maxio: private AI that lives on your desktop and runs on your own GPU" };
+
 export const metadata: Metadata = {
-  title: `Download maxio ${LATEST.version} for Windows`,
+  title: DOWNLOAD_TITLE,
   description: "Download the maxio installer for Windows 10 and 11. See what is new in each version.",
+  alternates: { canonical: "/download/" },
+  // A page that sets openGraph replaces the whole block from the layout, so the picture is named again here.
+  openGraph: {
+    type: "website",
+    url: "/download/",
+    siteName: "maxio",
+    title: DOWNLOAD_TITLE,
+    description: LATEST.summary,
+    locale: "en_US",
+    images: [PREVIEW],
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@maxioservices",
+    title: DOWNLOAD_TITLE,
+    description: LATEST.summary,
+    images: [PREVIEW],
+  },
 };
 
 const fileUrl = (r: Release) => `/downloads/${r.file}`;
