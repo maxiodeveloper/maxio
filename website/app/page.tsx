@@ -8,7 +8,7 @@ import { Wordmark } from "../components/Wordmark";
 const SPECS: Array<[string, string]> = [
   ["Apps in one install", "6"],
   ["Data sent to servers", "0 bytes"],
-  ["Minimum video memory", "6 GB"],
+  ["Video memory that runs it all", "8 GB"],
   ["Subscription", "None"],
 ];
 
@@ -61,24 +61,24 @@ const STEPS = [
   { icon: Glyphs.gpu, title: "Scan", body: "maxio benchmarks your PC, gives it a score and shows which apps your hardware can run." },
   { icon: Glyphs.download, title: "Install", body: "Pick an app and maxio sets it up with the right models for your card. One click, no setup." },
   { icon: Glyphs.chat, title: "Use", body: "Chat, create, trade and guard your wallets every day, privately, on your own GPU." },
-  { icon: Glyphs.coin, title: "Earn", body: "When you step away, maxio rents out your idle GPU and runs provers for you. Tokens come in on their own." },
+  { icon: Glyphs.coin, title: "Earn", body: "Planned, not built yet: when you step away, maxio rents out your idle GPU and runs provers for you." },
 ];
 
 const LOOP = [
   {
     icon: Glyphs.coin,
     title: "Earn",
-    body: "Rent your idle GPU to the maxio network, or run nodes and provers. Tokens arrive while you sleep.",
+    body: "Rent your idle GPU to the maxio network, or run nodes and provers. It starts with points, not a token.",
   },
   {
     icon: Glyphs.shield,
     title: "Hold",
-    body: "Holding tokens gives you discounts and early access to new apps.",
+    body: "What you earn is meant to give discounts and early access to new apps.",
   },
   {
     icon: Glyphs.studio,
     title: "Spend",
-    body: "Use tokens for premium AI models, heavy creative jobs, or extra GPU power borrowed from other rigs.",
+    body: "And to pay for premium AI models, heavy creative jobs, or extra GPU power borrowed from other rigs.",
   },
 ];
 
@@ -112,7 +112,7 @@ const ROADMAP = [
 const FAQ: Array<[string, string]> = [
   [
     "What is maxio?",
-    "A Windows app that finds out what your PC can do and unlocks it: a private AI, a creative studio, a trading desk, on-chain tools, and a way to earn from hardware that would otherwise sit idle.",
+    "A small core of light that lives on your Windows desktop and puts your graphics card to work: a private AI, a trading desk, a creative studio and a wallet guard, all behind one input. Earning from idle hardware is planned for later.",
   ],
   [
     "Is the trading desk financial advice?",
@@ -128,7 +128,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "What will it cost?",
-    "The core apps are free. Premium models and heavy jobs will use maxio tokens, which you will be able to earn by renting out your idle GPU.",
+    "The core apps are free. Later, premium models and heavy jobs are planned to use points earned by renting out your idle GPU. None of that exists yet.",
   ],
   ["When can I try it?", "Now. The Windows alpha is on the download page, with a list of what changed in each version. It is an alpha: expect rough edges, and tell us what you find on X (@maxioservices) or in the maxio Discord, linked at the bottom of this page."],
 ];
@@ -241,9 +241,11 @@ export default function Home() {
           <div className="container">
             <div className="section-head">
               <p className="kicker">Earn and spend</p>
-              <h2>Your rig pays its own way</h2>
+              <h2>The plan: a rig that pays its own way</h2>
               <p className="section-lede">
-                maxio runs on a simple loop. Your idle GPU earns tokens, and tokens unlock more of what your rig can do.
+                This part is not built yet. The plan is a simple loop: your idle GPU earns, and what it earns unlocks
+                more of what your rig can do. It starts with points. A token comes only after that works and has been
+                reviewed, and nothing here is a promise of income.
               </p>
             </div>
             <ol className="loop">
@@ -255,7 +257,7 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-            <p className="note">Earn mode and the token arrive in a later release. The core apps are free from day one.</p>
+            <p className="note">Earn mode is planned for a later release and is not in the app today. The core apps are free.</p>
           </div>
         </section>
 
@@ -320,7 +322,7 @@ export default function Home() {
                 </div>
                 <div>
                   <dt>Video memory</dt>
-                  <dd>6 GB minimum, 8 GB recommended</dd>
+                  <dd>8 GB runs everything; smaller cards get a smaller chat model</dd>
                 </div>
               </dl>
             </div>

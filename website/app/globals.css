@@ -424,3 +424,28 @@ p { margin: 0; }
 @media (max-width: 860px) {
   .dl-hero-grid, .dl-steps { grid-template-columns: 1fr; }
 }
+
+/* The pet on a desktop (hero) */
+.pet-stage {
+  position: relative; min-width: 0; padding: 18px 24px 18px; border-radius: 20px;
+  border: 1px solid rgb(230 235 242 / 0.08); box-shadow: var(--shadow-lg);
+  background:
+    radial-gradient(ellipse 70% 60% at 20% 42%, rgb(138 42 140 / 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 88% 8%, rgb(36 60 110 / 0.28), transparent 70%),
+    #080c13;
+}
+.pet-label { display: flex; justify-content: space-between; gap: 12px; font-size: 0.78rem; color: var(--mx-faint); }
+.pet-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 8px 20px; align-items: center; min-height: 290px; }
+.pet-core { width: 190px; height: 190px; display: block; }
+.pet-answer { display: grid; align-content: center; gap: 8px; min-height: 240px; font-size: 0.93rem; line-height: 1.55; }
+.pet-answer p { margin: 0; text-shadow: 0 0 12px rgb(5 7 11 / 0.9); }
+.pet-answer .dim { color: var(--mx-faint); font-size: 0.8rem; }
+.pet-answer .warn { color: var(--mx-heat-4); font-weight: 700; }
+.pet-answer img { width: 170px; height: 170px; border-radius: 10px; object-fit: cover; }
+.pet-ask { margin-top: 6px; padding: 8px 4px; min-height: 2.6em; text-align: center; font-size: 1.02rem; border-bottom: 1px solid var(--mx-heat-3); overflow-wrap: anywhere; }
+.pet-ask .ph { color: var(--mx-muted); }
+.pet-hint { margin-top: 10px; text-align: center; font-size: 0.78rem; color: var(--mx-heat-3); }
+@media (max-width: 560px) {
+  .pet-body { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .pet-answer { min-height: 200px; text-align: center; justify-items: center; }
+}

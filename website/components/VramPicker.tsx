@@ -13,11 +13,11 @@ interface Tier {
 }
 
 const TIERS: Tier[] = [
-  { gb: 6, label: "6 GB", level: "Basics", fit: 0.35, text: "PC Score, a compact private AI and the trading desk. Image generation works, a little slower." },
-  { gb: 8, label: "8 GB", level: "Everything in release 1", fit: 0.55, text: "7 to 8B chat models, chart reading and transcription all run on the card." },
-  { gb: 12, label: "12 GB", level: "Roomier", fit: 0.7, text: "Longer memory for big documents, faster image generation, and room to earn while idle." },
-  { gb: 16, label: "16 GB", level: "Creator", fit: 0.85, text: "12 to 14B models, video upscaling and heavier creative jobs." },
-  { gb: 24, label: "24 GB+", level: "Maxed out", fit: 1, text: "Large models, several apps at once, and the most demand when you rent out your GPU." },
+  { gb: 6, label: "6 GB", level: "Basics", fit: 0.35, text: "PC Score, a smaller chat model and the trading desk. Painting pictures needs 8 GB. Not tested on a 6 GB card yet." },
+  { gb: 8, label: "8 GB", level: "Everything in the alpha", fit: 0.55, text: "An 8B chat model, chart reading, transcripts, pictures and video upscaling. This is the size maxio is tested on." },
+  { gb: 12, label: "12 GB", level: "Roomier", fit: 0.7, text: "More room for big documents and faster pictures. Expected, not tested yet." },
+  { gb: 16, label: "16 GB", level: "Creator", fit: 0.85, text: "Room for larger models and heavier creative jobs later. Expected, not tested yet." },
+  { gb: 24, label: "24 GB+", level: "Maxed out", fit: 1, text: "Large models and several apps at once, later. Expected, not tested yet." },
 ];
 
 /** "Will my rig run it?" picker, compact enough to sit in a card. */

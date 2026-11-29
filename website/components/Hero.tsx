@@ -1,34 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { heatAt } from "../../brand/tokens";
+import { useEffect, useRef, useState } from "react";
 import { CircuitTraces } from "./Ornaments";
-import { PowerMark, Wordmark } from "./Wordmark";
-
-type Load = { gpu: number; vram: number };
-type Line = [cls: "" | "dim" | "up" | "down", text: string];
-
-const IDLE: Load = { gpu: 4, vram: 0.6 };
-const ON: Load = { gpu: 94, vram: 6.8 };
-const VRAM_TOTAL = 8;
-
-/** Example output only. */
-const BRIEF: Line[] = [
-  ["dim", "Local model loaded on GPU · offline"],
-  ["", ""],
-  ["", "News digest, 3 of 44 headlines matter:"],
-  ["", "1. Spot ETF inflows for a third day; desks read it as steady demand."],
-  ["", "2. Mid-cap L1 token unlock this week; watch added supply."],
-  ["", "3. Funding rates back to neutral on majors after the weekend."],
-  ["", ""],
-  ["", "Sentiment"],
-  ["up", "BTC 62/100  ▲ from 48"],
-  ["down", "ETH 44/100  ▼ from 51"],
-];
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 /** Bar fill whose heat gradient stays anchored to the full track, so a low bar stays cold. */
 export function Bar({ value, tall }: { value: number; tall?: boolean }) {
@@ -40,8 +13,46 @@ export function Bar({ value, tall }: { value: number; tall?: boolean }) {
   );
 }
 
-const SIDEBAR = ["PC Score", "Private AI", "Studio", "Trading desk", "Earn"];
-const ACTIVE_APP = 3;
+type Line = [cls: "" | "dim" | "warn", text: string];
+type Example = { ask: string; lines: Line[]; picture?: boolean };
+
+/** Example output only: what the one input does with four different things. */
+const EXAMPLES: Example[] = [
+  {
+    ask: "read this chart",
+    lines: [
+      ["", "Chart: SOLUSDT, 4h. Range 140 to 190."],
+      ["", "Trend: downtrend after a strong peak."],
+      ["", "Pattern: double top near 190, neckline at 169."],
+      ["dim", "Not financial advice. maxio describes the chart."],
+    ],
+  },
+  {
+    ask: "/image a red fox in the snow",
+    picture: true,
+    lines: [["dim", "Painted on this PC in 22 seconds."]],
+  },
+  {
+    ask: "0x52e1b7c04a9d…9c4b",
+    lines: [
+      ["", "Ethereum: 1 permission to look at, 14 fine."],
+      ["warn", "HIGH · USDT → a personal wallet"],
+      ["", "Real apps use contracts. This is how drainers work."],
+      ["dim", "Read-only. maxio never asks for your keys."],
+    ],
+  },
+  {
+    ask: "why does local AI keep my data private?",
+    lines: [
+      ["", "Because the model runs on your graphics card. Your question never leaves this PC, so there is no server that could keep it."],
+      ["dim", "52 tokens a second · offline"],
+    ],
+  },
+];
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 function Check() {
   return (
@@ -51,105 +62,118 @@ function Check() {
   );
 }
 
-export function Hero() {
-  const [on, setOn] = useState(false);
-  const [load, setLoad] = useState<Load>(IDLE);
-  const [lines, setLines] = useState<Line[]>([]);
-  const [partial, setPartial] = useState<string | null>(null);
+const RAMP = ["#fff4d4", "#ffd25a", "#f7801e", "#e2445c", "#8a2a8c", "#4d33a0"];
 
-  const loadRef = useRef<Load>(IDLE);
-  const onRef = useRef(false);
-  const frame = useRef(0);
-  const typing = useRef<number | undefined>(undefined);
-
-  const animateTo = useCallback((target: Load, ms: number) => {
-    cancelAnimationFrame(frame.current);
-    if (prefersReducedMotion()) {
-      loadRef.current = target;
-      setLoad(target);
-      return;
-    }
-    const from = { ...loadRef.current };
-    const start = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
-      const e = 1 - Math.pow(1 - t, 3);
-      const next = {
-        gpu: from.gpu + (target.gpu - from.gpu) * e,
-        vram: from.vram + (target.vram - from.vram) * e,
-      };
-      loadRef.current = next;
-      setLoad(next);
-      if (t < 1) frame.current = requestAnimationFrame(step);
-    };
-    frame.current = requestAnimationFrame(step);
-  }, []);
-
-  const typeBrief = useCallback(() => {
-    window.clearTimeout(typing.current);
-    if (prefersReducedMotion()) {
-      setLines(BRIEF);
-      setPartial(null);
-      return;
-    }
-    let line = 0;
-    let char = 0;
-    setLines([]);
-    setPartial("");
-    const tick = () => {
-      if (!onRef.current) return;
-      if (line >= BRIEF.length) {
-        setLines(BRIEF);
-        setPartial(null);
-        return;
-      }
-      const text = BRIEF[line][1];
-      char += 3;
-      if (char >= text.length) {
-        line += 1;
-        char = 0;
-        setLines(BRIEF.slice(0, line));
-        setPartial("");
-      } else {
-        setPartial(text.slice(0, char));
-      }
-      typing.current = window.setTimeout(tick, char === 0 ? 110 : 14);
-    };
-    typing.current = window.setTimeout(tick, 400);
-  }, []);
-
-  const setPower = useCallback(
-    (next: boolean) => {
-      onRef.current = next;
-      setOn(next);
-      animateTo(next ? ON : IDLE, next ? 1200 : 700);
-      if (next) typeBrief();
-      else {
-        window.clearTimeout(typing.current);
-        setLines([]);
-        setPartial(null);
-      }
-    },
-    [animateTo, typeBrief],
-  );
-
-  // Show the product working shortly after the page opens.
+/** The light core, drawn as points on a turning sphere that beats like a heart. */
+function Core() {
+  const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      if (!onRef.current) setPower(true);
-    }, prefersReducedMotion() ? 0 : 700);
-    return () => {
-      window.clearTimeout(t);
-      window.clearTimeout(typing.current);
-      cancelAnimationFrame(frame.current);
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 190;
+    canvas.width = canvas.height = size * dpr;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const points: Array<[number, number, number, number]> = [];
+    for (let f = 0; f < 150; f++) {
+      const u = rnd() * 2 - 1;
+      const a = rnd() * Math.PI * 2;
+      const s = Math.sqrt(1 - u * u);
+      const far = 0.62 + rnd() * 0.38;
+      for (let k = 0; k < 6; k++) {
+        const r = 0.36 + (far - 0.36) * (k / 5);
+        points.push([s * Math.cos(a) * r, u * r, s * Math.sin(a) * r, (r - 0.36) / 0.64]);
+      }
+    }
+    const beat = (t: number) => {
+      const x = (t % 1.35) / 1.35;
+      const g = (c: number, w: number) => Math.exp(-(((x - c) / w) ** 2));
+      return Math.min(1, g(0.08, 0.045) + 0.62 * g(0.26, 0.055));
     };
-  }, [setPower]);
+    let frame = 0;
+    const draw = (now: number) => {
+      const t = now / 1000;
+      const b = beat(t);
+      const ay = t * 0.22;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+      ctx.globalCompositeOperation = "lighter";
+      for (const [px, py, pz, k] of points) {
+        const grow = 1 + b * 0.1 * (1 - k * 0.6);
+        const x = (px * Math.cos(ay) + pz * Math.sin(ay)) * grow;
+        const z = (-px * Math.sin(ay) + pz * Math.cos(ay)) * grow;
+        const y = py * grow * 0.92 - z * 0.38;
+        const depth = 0.45 + 0.55 * ((z + 1) / 2);
+        ctx.globalAlpha = depth * (0.55 + 0.35 * b) * (1 - 0.45 * k);
+        ctx.fillStyle = RAMP[Math.min(5, Math.floor(k * 5.99))];
+        ctx.beginPath();
+        ctx.arc(size / 2 + x * 84, size / 2 + y * 84, 1.1 + (1 - k) * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#05070b";
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, 27 * (1 + b * 0.05), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 238, 205, ${0.55 + 0.4 * b})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (!prefersReducedMotion()) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return <canvas ref={ref} className="pet-core" aria-hidden="true" />;
+}
 
-  const g = Math.min(100, Math.max(0, load.gpu)) / 100;
-  const showIdleText = !on && lines.length === 0 && partial === null;
+export function Hero() {
+  const [index, setIndex] = useState(0);
+  const [ask, setAsk] = useState("");
+  const [shown, setShown] = useState(0);
+
+  // Type each example into the one input, then let its answer appear line by line.
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setAsk(EXAMPLES[0].ask);
+      setShown(EXAMPLES[0].lines.length);
+      return;
+    }
+    let cancelled = false;
+    const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
+    (async () => {
+      await wait(700);
+      for (let i = 0; !cancelled; i = (i + 1) % EXAMPLES.length) {
+        const example = EXAMPLES[i];
+        setIndex(i);
+        setShown(0);
+        for (let c = 0; c <= example.ask.length && !cancelled; c++) {
+          setAsk(example.ask.slice(0, c));
+          await wait(42);
+        }
+        await wait(550);
+        for (let line = 1; line <= example.lines.length && !cancelled; line++) {
+          setShown(line);
+          await wait(480);
+        }
+        await wait(3400);
+        setAsk("");
+        setShown(0);
+        await wait(450);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const example = EXAMPLES[index];
+  const answered = shown > 0;
 
   return (
-    <section className="hero" id="top" data-power={on ? "on" : "off"}>
+    <section className="hero" id="top" data-power="on">
       <CircuitTraces className="hero-traces" />
       <div className="container hero-grid">
         <div className="hero-copy">
@@ -161,8 +185,8 @@ export function Hero() {
             You bought a supercomputer. <span>You use it to draw candles.</span>
           </h1>
           <p className="hero-lede">
-            maxio unlocks what your PC can really do: a private AI, a creative studio, a trading desk and on-chain
-            tools, all running on your own graphics card. And when you step away, your rig earns for you.
+            maxio is a small core of light that lives on your desktop and puts your graphics card to work: a private
+            AI, a trading desk, a creative studio and a wallet guard, behind one input. Nothing is sent to a cloud.
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary" href="/download/">
@@ -185,80 +209,36 @@ export function Hero() {
           </ul>
         </div>
 
-        <div className="product-frame">
-          <div className="device" aria-label="Demo of the maxio app">
-            <div className="device-bar">
-              <Wordmark className="device-logo" />
-              <span className="device-title">Trading desk · Morning brief</span>
-              <span className="device-controls" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-            </div>
-            <div className="device-body">
-              <nav className="device-side" aria-hidden="true">
-                {SIDEBAR.map((s, i) => (
-                  <span key={s} className={i === ACTIVE_APP ? "is-active" : undefined}>
-                    {s}
-                  </span>
-                ))}
-              </nav>
-              <div className="device-main">
-                <div className="rig-head">
-                  <button
-                    className="power"
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={on ? "Turn maxio off" : "Turn maxio on"}
-                    onClick={() => setPower(!on)}
-                  >
-                    <PowerMark />
-                  </button>
-                  <div className="rig-status">
-                    <span className="rig-title">{on ? "maxio running" : "Rig idle"}</span>
-                    <span className="rig-sub">Example rig · Radeon RX 6650 XT · 8 GB</span>
-                  </div>
-                </div>
-
-                <dl className="meters">
-                  <div className="meter">
-                    <dt>GPU load</dt>
-                    <dd style={{ color: g > 0.15 ? heatAt(0.45 + g * 0.45) : undefined }}>{Math.round(g * 100)}%</dd>
-                    <Bar value={g} />
-                  </div>
-                  <div className="meter">
-                    <dt>VRAM</dt>
-                    <dd>{load.vram.toFixed(1)} / 8.0 GB</dd>
-                    <Bar value={load.vram / VRAM_TOTAL} />
-                  </div>
-                </dl>
-
-                <div className="console" aria-live="polite">
-                  <div className="console-head">
-                    <span>Today, 07:30</span>
-                    <span>Example output</span>
-                  </div>
-                  <pre>
-                    {showIdleText
-                      ? "Press the power button to wake your rig."
-                      : lines.map(([cls, text], i) => (
-                          <span key={i}>
-                            <span className={cls || undefined}>{text}</span>
-                            {i < lines.length - 1 || partial !== null ? "\n" : null}
-                          </span>
-                        ))}
-                    {partial !== null && (
-                      <>
-                        {partial}
-                        <span className="caret" />
-                      </>
-                    )}
-                  </pre>
-                </div>
-              </div>
+        <div className="pet-stage" aria-label="Demo: maxio on a desktop, answering what is typed into its one input">
+          <div className="pet-label">
+            <span>Your desktop · Ctrl + Space calls maxio</span>
+            <span>Example output</span>
+          </div>
+          <div className="pet-body">
+            <Core />
+            <div className="pet-answer" aria-live="polite">
+              {answered && example.picture && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/fox.jpg" width={170} height={170} alt="A red fox in the snow, painted by maxio" />
+              )}
+              {example.lines.slice(0, shown).map(([cls, text]) => (
+                <p key={text} className={cls || undefined}>
+                  {text}
+                </p>
+              ))}
             </div>
           </div>
+          <div className="pet-ask">
+            {ask ? (
+              <>
+                {ask}
+                {!answered && <span className="caret" />}
+              </>
+            ) : (
+              <span className="ph">Ask, paste or drop anything</span>
+            )}
+          </div>
+          <div className="pet-hint">One input for everything · / for commands · F2 to speak</div>
         </div>
       </div>
     </section>
