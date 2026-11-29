@@ -130,7 +130,7 @@ const FAQ: Array<[string, string]> = [
     "What will it cost?",
     "The core apps are free. Premium models and heavy jobs will use maxio tokens, which you will be able to earn by renting out your idle GPU.",
   ],
-  ["When can I try it?", "Now. The Windows alpha is on the download page, with a list of what changed in each version. It is an alpha: expect rough edges, and tell @maxioservices on X what you find."],
+  ["When can I try it?", "Now. The Windows alpha is on the download page, with a list of what changed in each version. It is an alpha: expect rough edges, and tell us what you find on X (@maxioservices) or in the maxio Discord, linked at the bottom of this page."],
 ];
 
 export default function Home() {

@@ -2,6 +2,7 @@ import { FinDivider } from "./Ornaments";
 import { Wordmark } from "./Wordmark";
 
 export const X_URL = "https://x.com/maxioservices";
+export const DISCORD_URL = "https://discord.gg/qaU6WCmEbb"; // permanent invite to the maxio server
 
 export function XLogo() {
   return (
@@ -36,7 +37,10 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
   },
   {
     title: "Follow",
-    links: [["X (Twitter)", "https://x.com/maxioservices"]],
+    links: [
+      ["X (Twitter)", X_URL],
+      ["Discord", DISCORD_URL],
+    ],
   },
 ];
 
@@ -48,7 +52,7 @@ export function SiteFooter() {
         <div className="container cta-inner">
           <div>
             <h2>Put your rig to work.</h2>
-            <p>The Windows alpha is ready to download. Follow @maxioservices on X for what comes next.</p>
+            <p>The Windows alpha is ready to download. Follow @maxioservices on X or join the Discord for what comes next.</p>
           </div>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <a className="btn btn-primary btn-large" href="/download/">
@@ -56,6 +60,9 @@ export function SiteFooter() {
             </a>
             <a className="btn btn-outline btn-large" href={X_URL} target="_blank" rel="noopener noreferrer">
               <XLogo /> Follow @maxioservices
+            </a>
+            <a className="btn btn-outline btn-large" href={DISCORD_URL} target="_blank" rel="noopener noreferrer">
+              Join the Discord
             </a>
           </div>
         </div>

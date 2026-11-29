@@ -93,4 +93,6 @@ is handy while developing. Run the tests with `.venv\Scripts\python -m pytest`. 
 ## Status
 
 maxio is an alpha made by a very small team. Expect rough edges, and tell us about them:
-[@maxioservices](https://x.com/maxioservices) on X.
+
+- [@maxioservices](https://x.com/maxioservices) on X
+- The [maxio Discord](https://discord.gg/qaU6WCmEbb), where each release is announced
