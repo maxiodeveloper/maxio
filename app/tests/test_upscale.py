@@ -66,3 +66,51 @@ def test_only_files_maxio_made_can_be_revealed(tmp_path):
     other = tmp_path / "passwords.txt"
     other.write_text("x")
     assert Fake().reveal(str(other)) is False and Fake().reveal(str(tmp_path / "gone-maxio-2x.mp4")) is False
+
+
+def test_time_left_never_divides_by_zero():
+    assert upscale.time_left(0, 180, 0.0) == "" and upscale.time_left(0, 180, 2.5) == ""  # nothing done yet
+    assert upscale.time_left(20, 180, 1.0) == ""  # too early to tell
+    assert upscale.time_left(60, 180, 4.0) == ", under a minute left"
+    assert upscale.time_left(600, 18000, 60.0) == ", about 29 min left"
+
+
+def test_a_video_run_reports_progress_from_the_first_frame_on(tmp_path, monkeypatch):
+    """The whole video path with stand-ins for FFmpeg and the engine: 0.10.0 crashed on its first progress tick."""
+    import subprocess
+
+    src = tmp_path / "clip.mp4"
+    src.write_bytes(b"x")
+    monkeypatch.setattr(upscale, "ensure", lambda status=None: tmp_path / "engine.exe")
+    monkeypatch.setattr(upscale, "data_dir", lambda: tmp_path)
+    monkeypatch.setattr(upscale.shutil, "which", lambda name: name)
+    monkeypatch.setattr(upscale, "probe", lambda path: {"width": 64, "height": 36, "fps": 30.0, "frames": 3, "audio": False})
+    monkeypatch.setattr(upscale.time, "sleep", lambda seconds: None)
+
+    class Step:
+        def __init__(self, cmd):
+            self.cmd, self.polls, self.returncode = cmd, 0, None
+
+        def poll(self):
+            self.polls += 1
+            if self.polls < 3:  # two progress ticks before the step finishes
+                return None
+            if self.returncode is None:
+                target = upscale.Path(self.cmd[-1])
+                if "%08d" in target.name:  # FFmpeg cutting frames
+                    for i in range(3):
+                        (target.parent / f"{i:08d}.jpg").write_bytes(b"x")
+                elif "-o" in self.cmd:  # the engine
+                    out = upscale.Path(self.cmd[self.cmd.index("-o") + 1])
+                    for i in range(3):
+                        (out / f"{i:08d}.jpg").write_bytes(b"x")
+                else:  # FFmpeg writing the result
+                    target.write_bytes(b"video")
+                self.returncode = 0
+            return 0
+
+    monkeypatch.setattr(upscale, "_run", lambda cmd, holder, cwd=None: Step(cmd))
+    seen = []
+    out = upscale.video(src, lambda text, part: seen.append(text))
+    assert out.name == "clip-maxio-2x.mp4" and out.read_bytes() == b"video"
+    assert any(text.startswith("Sharpening frame 0 of 3") for text in seen)

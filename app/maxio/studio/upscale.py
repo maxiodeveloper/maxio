@@ -149,6 +149,14 @@ def _count(folder: Path) -> int:
         return 0
 
 
+def time_left(done: int, frames: int, elapsed: float) -> str:
+    """", about 3 min left", once enough frames are done to tell; nothing before that."""
+    if done <= 30 or elapsed <= 0:
+        return ""
+    seconds = (frames - done) * elapsed / done
+    return f", about {seconds / 60:.0f} min left" if seconds >= 90 else ", under a minute left"
+
+
 def picture(src: Path, status: Status = lambda text, part: None, holder: dict | None = None) -> Path:
     """A picture four times as large. Returns the new file, saved next to the original."""
     from PIL import Image, UnidentifiedImageError
@@ -200,10 +208,8 @@ def video(src: Path, status: Status = lambda text, part: None, holder: dict | No
 
         def upscaling() -> None:
             done = _count(large)
-            speed = done / max(time.monotonic() - started, 0.1)
-            seconds = (frames - done) / speed
-            left = "" if done <= 30 else f", about {seconds / 60:.0f} min left" if seconds >= 90 else ", under a minute left"
-            status(f"Sharpening frame {done} of {frames}{left}", 0.12 + 0.78 * done / frames)
+            status(f"Sharpening frame {done} of {frames}{time_left(done, frames, time.monotonic() - started)}",
+                   0.12 + 0.78 * done / frames)
 
         proc = _run([str(exe), "-i", str(small), "-o", str(large), "-n", VIDEO_MODEL, "-s", str(VIDEO_SCALE),
                      "-f", "jpg"], holder, exe.parent)
