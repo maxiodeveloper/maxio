@@ -1,12 +1,13 @@
 import { Desk } from "../components/Desk";
 import { Hero } from "../components/Hero";
 import { ChipIcon, CircuitTraces, FinDivider, Glyphs } from "../components/Ornaments";
+import { RoadmapRail } from "../components/Roadmap";
 import { SiteFooter } from "../components/SiteFooter";
 import { VramPicker } from "../components/VramPicker";
 import { Wordmark } from "../components/Wordmark";
 
 const SPECS: Array<[string, string]> = [
-  ["Apps in one install", "6"],
+  ["Apps in one install", "5"],
   ["Data sent to servers", "0 bytes"],
   ["Video memory that runs it all", "8 GB"],
   ["Subscription", "None"],
@@ -50,10 +51,10 @@ const APPS = [
   },
   {
     icon: Glyphs.node,
-    tag: "Earn",
-    title: "Nodes and provers",
-    body: "Run nodes, validators and zk provers with one click and collect their rewards. No command line, no server to rent.",
-    example: "Prover running. Rewards go to your wallet.",
+    tag: "Planned · 2028",
+    title: "Grid and Earn",
+    body: "Later, idle GPUs share heavy jobs, first across your own PCs, then the maxio community, and earn points. Phase D on the roadmap. Not built yet.",
+    example: "Points first. A token only after legal review and an audit.",
   },
 ];
 
@@ -61,14 +62,14 @@ const STEPS = [
   { icon: Glyphs.gpu, title: "Scan", body: "maxio benchmarks your PC, gives it a score and shows which apps your hardware can run." },
   { icon: Glyphs.download, title: "Install", body: "Pick an app and maxio sets it up with the right models for your card. One click, no setup." },
   { icon: Glyphs.chat, title: "Use", body: "Chat, create, trade and guard your wallets every day, privately, on your own GPU." },
-  { icon: Glyphs.coin, title: "Earn", body: "Planned, not built yet: when you step away, maxio rents out your idle GPU and runs provers for you." },
+  { icon: Glyphs.coin, title: "Earn", body: "Planned for 2028, not built yet: when you step away, your idle GPU shares heavy jobs through the maxio Grid and earns points." },
 ];
 
 const LOOP = [
   {
     icon: Glyphs.coin,
     title: "Earn",
-    body: "Rent your idle GPU to the maxio network, or run nodes and provers. It starts with points, not a token.",
+    body: "Share your idle GPU through the maxio Grid, first with your own PCs, then the maxio community. It starts with points, not a token.",
   },
   {
     icon: Glyphs.shield,
@@ -90,29 +91,10 @@ const COMPARE: Array<[string, string, string]> = [
   ["Cost", "Monthly subscription", "Free core apps"],
 ];
 
-const ROADMAP = [
-  {
-    when: "Now",
-    title: "Five apps, one input, on your desktop",
-    body: "In the Windows alpha today: PC Score, private AI, trading desk, creative studio and on-chain guard. maxio lives on your desktop as a small core of light; type, speak, paste or drop a file and it works out what you want.",
-    now: true,
-  },
-  {
-    when: "Next",
-    title: "Nodes and provers",
-    body: "Run a prover or a node with one click, with rewards going to your own wallet. First we have to find networks that accept everyday graphics cards.",
-  },
-  {
-    when: "Later",
-    title: "Earn mode and the token",
-    body: "Rent out idle GPU time for points first. A token comes only after that works and has been reviewed.",
-  },
-];
-
 const FAQ: Array<[string, string]> = [
   [
     "What is maxio?",
-    "A small core of light that lives on your Windows desktop and puts your graphics card to work: a private AI, a trading desk, a creative studio and a wallet guard, all behind one input. Earning from idle hardware is planned for later.",
+    "A small core of light that lives on your Windows desktop and puts your graphics card to work: a private AI, a trading desk, a creative studio and a wallet guard, all behind one input. Earning with idle hardware is planned for 2028.",
   ],
   [
     "Is the trading desk financial advice?",
@@ -128,7 +110,7 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "What will it cost?",
-    "The core apps are free. Later, premium models and heavy jobs are planned to use points earned by renting out your idle GPU. None of that exists yet.",
+    "The core apps are free. An optional Pro plan is planned for later in 2027. From 2028, idle GPUs are planned to earn points that pay for heavy jobs. None of that exists yet.",
   ],
   ["When can I try it?", "Now. The Windows alpha is on the download page, with a list of what changed in each version. It is an alpha: expect rough edges, and tell us what you find on X (@maxioservices) or in the maxio Discord, linked at the bottom of this page."],
 ];
@@ -150,6 +132,7 @@ export default function Home() {
             <a href="#how">How it works</a>
             <a href="#earn">Earn</a>
             <a href="#privacy">Privacy</a>
+            <a href="/roadmap/">Roadmap</a>
             <a href="#faq">FAQ</a>
             <a href="/download">Download</a>
           </nav>
@@ -240,12 +223,13 @@ export default function Home() {
         <section className="section section-tint" id="earn">
           <div className="container">
             <div className="section-head">
-              <p className="kicker">Earn and spend</p>
+              <p className="kicker">Earn and spend · Planned for 2028</p>
               <h2>The plan: a rig that pays its own way</h2>
               <p className="section-lede">
-                This part is not built yet. The plan is a simple loop: your idle GPU earns, and what it earns unlocks
-                more of what your rig can do. It starts with points. A token comes only after that works and has been
-                reviewed, and nothing here is a promise of income.
+                This part is not built yet. It is phase D on the roadmap, estimated for 2028, after maxio 1.0 and the
+                app store work for real users. The plan is a simple loop: your idle GPU earns points, and points unlock
+                more of what your rig can do. A token comes only after legal review and an audit, and never before Earn
+                works with points. Nothing here is a promise of income.
               </p>
             </div>
             <ol className="loop">
@@ -257,7 +241,10 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-            <p className="note">Earn mode is planned for a later release and is not in the app today. The core apps are free.</p>
+            <p className="note">
+              Earn is planned for 2028 and is not in the app today. The core apps are free.{" "}
+              <a href="/roadmap/#phase-d">See phase D on the roadmap</a>.
+            </p>
           </div>
         </section>
 
@@ -339,15 +326,18 @@ export default function Home() {
               <p className="kicker">Roadmap</p>
               <h2>Where maxio is going</h2>
             </div>
-            <ol className="roadmap">
-              {ROADMAP.map((r) => (
-                <li key={r.when} className={r.now ? "is-now" : undefined}>
-                  <span className="when">{r.when}</span>
-                  <h3>{r.title}</h3>
-                  <p>{r.body}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="rm-teaser">
+              <RoadmapRail linked />
+              <div className="rm-teaser-foot">
+                <p>
+                  Five phases, from a daily companion on your desktop to an open network. Each one opens only after the
+                  one before it works for real users, so the dates are estimates, not promises.
+                </p>
+                <a className="btn btn-ink" href="/roadmap/">
+                  See the full roadmap
+                </a>
+              </div>
+            </div>
           </div>
         </section>
 
