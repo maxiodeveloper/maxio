@@ -51,7 +51,9 @@ STUDIO_CSS = """
 .cs-row:hover .xbtn { opacity: 1; }
 """
 
-SUMMARY_CHOICES = {"English": "Summary in English", "Indonesian": "Summary in Indonesian", "": "No summary"}
+SUMMARY_LANGUAGES = ["English", "Spanish", "Portuguese", "French", "German", "Italian", "Dutch", "Russian", "Turkish",
+                     "Arabic", "Hindi", "Chinese", "Japanese", "Korean", "Vietnamese", "Thai", "Indonesian"]
+SUMMARY_CHOICES = {**{name: f"Summary in {name}" for name in SUMMARY_LANGUAGES}, "": "No summary"}
 
 
 def documents_dir() -> Path:

@@ -59,7 +59,7 @@ Milestones done:
   chat model writes a summary with real times. whisper.cpp ships no Vulkan build for Windows, so
   listening runs on the processor: about 9x real time with the small model on an i5-12400 (a
   2-hour Space in about 13 minutes), 28x with the base model. "Write it in English" translates
-  while transcribing; the summary can be in English or Indonesian.
+  while transcribing; the summary can be in English or 16 other languages.
 
 - **M10 Images and memes** (Creative studio, part 2): `/studio/images` makes a 1024-pixel picture
   from a description with stable-diffusion.cpp (Vulkan build) and SDXL Lightning in 4 steps, about

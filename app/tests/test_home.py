@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from collections import namedtuple
 
@@ -6,7 +6,7 @@ from maxio.home import (ai_label, brief_label, chat_groups, delta_label, greetin
                         short_cpu, short_gpu, stamp, when)
 from maxio.telemetry import Load
 
-TZ = timezone(timedelta(hours=7))
+TZ = timezone.utc
 EVENING = datetime(2026, 11, 28, 20, 5, tzinfo=TZ)
 
 
@@ -38,12 +38,12 @@ def test_rig_line():
 
 
 def test_labels():
-    run = {"score": 1816, "partial": False, "at": "2026-11-28T01:05:02+07:00"}
+    run = {"score": 1816, "partial": False, "at": "2026-11-28T01:05:02+00:00"}
     assert score_label(run, EVENING) == "1,816 · measured today"
-    assert score_label({**run, "at": "2026-11-25T10:00:00+07:00"}, EVENING) == "1,816 · measured 3 days ago"
+    assert score_label({**run, "at": "2026-11-25T10:00:00+00:00"}, EVENING) == "1,816 · measured 3 days ago"
     assert score_label({**run, "partial": True}, EVENING).startswith("1,816 (partial)")
     assert score_label(None, EVENING).startswith("Not measured yet")
-    assert when("2026-11-27T23:00:00+07:00", EVENING) == "yesterday"
+    assert when("2026-11-27T23:00:00+00:00", EVENING) == "yesterday"
     assert ai_label(True, "Qwen3 8B", 50.6, 5.0) == "Ready · Qwen3 8B · 51 tok/s"
     assert ai_label(True, "Qwen3 8B", 0, 5.0) == "Ready · Qwen3 8B"
     assert ai_label(False, "Qwen3 8B", 0, 5.03) == "Set up · 5.0 GB, one time"
@@ -52,9 +52,9 @@ def test_labels():
 def test_short_cpu_and_stamp():
     assert short_cpu("Intel Core i5-12400") == "i5-12400"
     assert short_cpu("AMD Ryzen 7 5800X") == "Ryzen 7 5800X"
-    assert stamp("2026-11-28T18:42:00+07:00", EVENING) == "Today, 18:42"
-    assert stamp("2026-11-27T09:03:00+07:00", EVENING) == "Yesterday, 09:03"
-    assert stamp("2026-11-25T21:10:00+07:00", EVENING) == "25 Nov, 21:10"
+    assert stamp("2026-11-28T18:42:00+00:00", EVENING) == "Today, 18:42"
+    assert stamp("2026-11-27T09:03:00+00:00", EVENING) == "Yesterday, 09:03"
+    assert stamp("2026-11-25T21:10:00+00:00", EVENING) == "25 Nov, 21:10"
 
 
 def test_delta_label():
@@ -66,8 +66,8 @@ def test_delta_label():
 
 def test_chat_groups():
     Chat = namedtuple("Chat", "id title updated")
-    chats = [Chat(1, "a", "2026-11-28T19:00:00+07:00"), Chat(2, "b", "2026-11-26T10:00:00+07:00"),
-             Chat(3, "c", "2026-11-01T10:00:00+07:00")]
+    chats = [Chat(1, "a", "2026-11-28T19:00:00+00:00"), Chat(2, "b", "2026-11-26T10:00:00+00:00"),
+             Chat(3, "c", "2026-11-01T10:00:00+00:00")]
     groups = chat_groups(chats, EVENING)
     assert [(label, [c.id for c in items]) for label, items in groups] == [
         ("Today", [1]), ("This week", [2]), ("Earlier", [3])]
@@ -76,6 +76,6 @@ def test_chat_groups():
 
 def test_brief_label():
     assert brief_label(None, EVENING) == "Morning brief · not made yet"
-    assert brief_label({"generated_at": "2026-11-28T06:31:00+07:00"}, EVENING) == "Morning brief · today 06:31"
-    assert brief_label({"generated_at": "2026-11-27T06:30:00+07:00"}, EVENING) == "Morning brief · yesterday 06:30"
-    assert brief_label({"generated_at": "2026-11-20T06:30:00+07:00"}, EVENING) == "Morning brief · 20 Nov"
+    assert brief_label({"generated_at": "2026-11-28T06:31:00+00:00"}, EVENING) == "Morning brief · today 06:31"
+    assert brief_label({"generated_at": "2026-11-27T06:30:00+00:00"}, EVENING) == "Morning brief · yesterday 06:30"
+    assert brief_label({"generated_at": "2026-11-20T06:30:00+00:00"}, EVENING) == "Morning brief · 20 Nov"

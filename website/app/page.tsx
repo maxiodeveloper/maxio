@@ -33,7 +33,7 @@ const APPS = [
     tag: "Every day",
     title: "Creative studio",
     body: "Generate images and memes, upscale video, and transcribe or translate Spaces and podcasts, all on your graphics card.",
-    example: "Transcribe a 2-hour Space into English and Indonesian.",
+    example: "Transcribe a 2-hour Space, with a summary in English or Spanish.",
   },
   {
     icon: Glyphs.candles,
