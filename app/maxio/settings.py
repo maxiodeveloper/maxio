@@ -1,4 +1,4 @@
-"""The user's few app-wide choices, kept in settings.json next to the other maxio data."""
+﻿"""The user's few app-wide choices, kept in settings.json next to the other maxio data."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ DEFAULTS: dict = {
     "update_check": True,  # once a day, download one small file to see if a new version exists
     "last_update_check": "",  # ISO time of the last successful check
     "update_skipped": "",  # a version the user said "not now" to: the pet does not bring it up again
+    "context_offers": True,  # read the title of the window in front to offer the right tool
 }
 
 

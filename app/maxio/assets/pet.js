@@ -389,6 +389,30 @@
     await post('/pet/do', { id: 'ai.setup' });
   });
 
+  // ---- an offer from the window in front ("Read this chart?") ------------------------------------
+  const offerEls = [document.getElementById('offer'), document.getElementById('offerchip')].filter(Boolean);
+  function showOffer(o) {
+    const key = o ? o.command + '|' + o.say : '';
+    if (key === live.offerKey) return;
+    live.offer = o; live.offerKey = key;
+    for (const el of offerEls) {
+      el.querySelector('.go').textContent = o ? o.say : '';
+      el.style.display = o ? 'block' : 'none';
+    }
+  }
+  async function takeOffer() {
+    const o = live.offer;
+    if (!o) return;
+    showOffer(null); post('/pet/offer', {});
+    if (view.mode === 'idle') await summon();        // summoning first keeps the screen as it was for /chart
+    input.value = o.command; ask();
+  }
+  for (const el of offerEls) {
+    el.querySelector('.go').addEventListener('click', e => { e.stopPropagation(); takeOffer(); });
+    el.querySelector('.x').addEventListener('click', e => { e.stopPropagation(); showOffer(null); post('/pet/offer', {}); });
+    el.addEventListener('mousedown', e => e.stopPropagation());
+  }
+
   let pollTimer = 0;
   async function poll() {
     clearTimeout(pollTimer);
@@ -396,6 +420,7 @@
       const s = await (await fetch('/pet/state', { cache: 'no-store' })).json();
       live.working = s.working; live.gpu = s.gpu || 0; live.news = !!s.news;
       showSetup(s);
+      if (!live.asking) showOffer(s.offer || null);
       live.update = s.update || '';
       if (live.updating && s.update_status === 'downloading' && live.panel === 'update') openPanel('update');
       if (live.updating && s.update_status === 'ready') {   // the user already said yes: install as soon as it is in

@@ -125,6 +125,12 @@ def settings_page() -> None:
                     ui.html("<div class='st-note'>The check downloads one small public file and compares version "
                             "numbers. It sends nothing about you or this PC. A new version is downloaded in the "
                             "background and installed only when you press the button.</div>", sanitize=False)
+                    offers = ui.switch("Offer the right tool for the window in front",
+                                       value=settings.get("context_offers")) \
+                        .props("color=orange-8 dense").classes("st-switch").style("margin-top:14px")
+                    ui.html("<div class='st-note'>maxio reads only the title of the window in front, for example "
+                            "a chart site or a PDF, and offers one tool under the core. The title is never saved "
+                            "or sent anywhere.</div>", sanitize=False)
                 rows = "".join(f"<li><b>{escape(k)}</b>: {escape(v)}.</li>" for k, v in NETWORK)
                 ui.html(f"<div class='st-net'><div class='t-label'>What uses the network</div><ul>{rows}</ul></div>",
                         sanitize=False)
@@ -214,6 +220,7 @@ def settings_page() -> None:
 
     update_btn.on_click(on_update_click)
     auto.on_value_change(lambda e: settings.put("update_check", bool(e.value)))
+    offers.on_value_change(lambda e: settings.put("context_offers", bool(e.value)))
     folder_btn.on_click(open_folder)
     copy_btn.on_click(copy_report)
     delete_btn.on_click(delete_report)

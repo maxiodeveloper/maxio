@@ -18,9 +18,12 @@ from ..ai.catalog import pick_model
 from ..ai.server import installed
 from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE, UPSCALE
 from . import apps, router, voice
+from .context import Context
+from .. import settings
 from ..desk import store as desk_store
 
 CHAT_TITLE = "From the core"  # the one chat that holds what was asked through the pet
+CONTEXT = Context()  # the tool the window in front calls for, in memory only
 
 # Apps on the core's axes, in the positions of the home screen. `path` opens the app's
 # screen in a normal window for now; apps without one are drawn faint.
@@ -88,14 +91,24 @@ body.open .ring > * { pointer-events: auto; }
 #hint { position: fixed; left: 0; right: 0; bottom: 34px; text-align: center; font-size: 12px; color: var(--ui-muted);
   opacity: 0; transition: opacity .4s ease; pointer-events: none; text-shadow: 0 0 10px rgba(5,7,11,.95); }
 body.open #hint { opacity: 1; transition-delay: .5s; }
+/* An offer from the window in front ("Read this chart?"), under the idle core and under the open input. */
+#offer { position: fixed; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 12px var(--ui-font);
+  color: var(--ui-heat-4); text-shadow: 0 0 8px rgba(5,7,11,1), 0 0 3px rgba(5,7,11,1); display: none; }
+#offer span, #offerchip span { cursor: pointer; }
+#offer span:hover, #offerchip span:hover { color: #fff; }
+#offer .x, #offerchip .x { color: var(--ui-muted); font-weight: 400; margin-left: 6px; }
+body.open #offer { display: none !important; }
+#offerchip { display: none; margin-top: 8px; font-size: 13px; color: var(--ui-heat-4); text-shadow: 0 0 10px rgba(5,7,11,.95); }
 </style></head>
 <body>
 <div id="dim"></div>
 <canvas id="core" aria-label="maxio"></canvas>
+<div id="offer"><span class="go"></span><span class="x" title="Not for this window">×</span></div>
 <div class="ring" id="ring">
   <div id="ask"><input id="q" type="text" maxlength="2000" autocomplete="off" spellcheck="false"
        placeholder="Ask, paste or drop anything. / for commands"><div id="phase"></div>
        <div id="setup"></div>
+       <div id="offerchip"><span class="go"></span><span class="x" title="Not for this window">×</span></div>
        <div id="mic" title="The microphone is on only while you speak">Speak · F2</div></div>
   <div id="answer"></div>
 </div>
@@ -150,7 +163,36 @@ def state() -> dict:
             # a newer maxio the user has not answered yet: the pet brings it up with its change log
             "update": offered.version if offered else "", "update_status": UPDATE.status if UPDATE.release else "",
             "call": _calls["n"],  # goes up when maxio is started again while the pet is already here
+            # the tool the window in front calls for ("Read this chart?"), shown under the idle core
+            "offer": _offer(),
             "image": IMAGES.result_id, "tps": round(s.last.tokens_per_second, 1) if s.last else 0.0}
+
+
+def _offer() -> dict | None:
+    offer = CONTEXT.current()
+    return {"kind": offer.kind, "say": offer.say, "command": offer.command} if offer else None
+
+
+@app.post("/pet/context")
+async def pet_context_route(request: Request) -> JSONResponse:
+    """The shell says which window is in front. JSON only, so an ordinary web page cannot post here."""
+    if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+        return JSONResponse({"ok": False}, status_code=415)
+    try:
+        body = await request.json()
+        title, exe = str(body.get("title", "")), str(body.get("exe", ""))
+    except (ValueError, AttributeError):
+        return JSONResponse({"ok": False}, status_code=400)
+    CONTEXT.enabled = bool(settings.get("context_offers"))
+    CONTEXT.report(title, exe)
+    return JSONResponse({"ok": True, "offer": _offer()})
+
+
+@app.post("/pet/offer")
+def pet_offer_route() -> JSONResponse:
+    """The user took the offer or waved it away: not again for this window."""
+    CONTEXT.settle()
+    return JSONResponse({"ok": True})
 
 
 @app.get("/pet")

@@ -369,6 +369,35 @@ def watch_for_fullscreen(pet: Pet) -> None:
     threading.Thread(target=loop, daemon=True, name="pet-fullscreen").start()
 
 
+def watch_context(pet: Pet, port: int, every: float = 3.0, refresh: float = 15.0) -> None:
+    """Tell the server which window is in front, so the idle core can offer the right tool. Only the
+    title and the program name, only while the pet is idle, and only to this PC's maxio server."""
+    from .context import foreground
+
+    def loop() -> None:
+        last, sent_at = None, 0.0
+        while True:
+            time.sleep(every)
+            if pet._open or pet._away:
+                continue
+            try:
+                now = foreground(pet._hwnd)
+            except Exception:
+                continue
+            if now is None or (now == last and time.monotonic() - sent_at < refresh):
+                continue
+            last, sent_at = now, time.monotonic()
+            body = json.dumps({"title": now[0], "exe": now[1]}).encode("utf-8")
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/pet/context", data=body,
+                                         headers={"Content-Type": "application/json"})
+            try:
+                urllib.request.urlopen(req, timeout=3).close()
+            except OSError:
+                pass
+
+    threading.Thread(target=loop, daemon=True, name="pet-context").start()
+
+
 def announce_updates(port: int, tray) -> None:
     """A newer maxio: a tray note says so once, so the ripple on the core has an explanation."""
     def loop() -> None:
@@ -430,6 +459,7 @@ def run(port: int = 8765) -> None:
         quit_with_server(pet, server)
     listen_for_hotkey(pet)
     watch_for_fullscreen(pet)
+    watch_context(pet, port)
     tray = start_tray(pet)
     if tray is not None:
         announce_updates(port, tray)

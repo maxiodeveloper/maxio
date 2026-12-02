@@ -32,7 +32,7 @@ def test_state_reports_idle_engine(monkeypatch):
     s = page.state()
     assert set(s) == {"ready", "stage", "busy", "working", "phase", "gpu", "partial", "turn", "error", "failed",
                       "image", "tps", "news", "call", "fetching", "pct", "need_gb", "update", "update_status",
-                      "setup_error"}
+                      "setup_error", "offer"}
     assert 0.0 <= s["gpu"] <= 1.0
     assert s["busy"] is False and s["working"] is False and s["partial"] == ""
 
