@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.11.0",
+    "date": "2026-12-02",
+    "stage": "alpha",
+    "file": "maxio-setup-0.11.0.exe",
+    "size": 39075024,
+    "sha256": "6b6862fcf8d3a872a3cb0017bfc679f5f25d9f84c2f4dc7af2be91808a88dea4",
+    "summary": "The core offers the right tool for the window in front, and Maxio Points.",
+    "changes": [
+      "A core that sees context: open a chart site, an exchange, a PDF or a block explorer, and a one-tap offer appears under the core, such as \"Read this chart?\". Only the window title is read, and it is never saved or sent. Switch it off in Settings.",
+      "Maxio Points: reading a chart, your morning brief, a PDF, a wallet check, a PC Score run and the studio tools earn points, a few times a day. Type /points to see your balance and what earns them.",
+      "Spending points, and top-ups with the $MAXIO token, come in a later version."
+    ]
+  },
+  {
     "version": "0.10.1",
     "date": "2026-11-29",
     "stage": "alpha",

@@ -60,7 +60,7 @@ export const PHASES: Phase[] = [
     opensNext: "Alpha testers outside the team use maxio every week for a month, on AMD and NVIDIA cards.",
     features: [
       {
-        status: "building",
+        status: "shipped",
         version: "0.11",
         title: "A core that sees context",
         body: "Open a chart, a PDF or an exchange and the core offers the right tool with one tap.",
