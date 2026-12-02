@@ -67,6 +67,13 @@ export const PHASES: Phase[] = [
         example: "Read this chart?",
       },
       {
+        status: "building",
+        version: "0.11",
+        title: "Maxio Points",
+        body: "Collect points as you use maxio: a chart read, your morning brief, a wallet check. Spend them on extras inside the app. Top-ups with the $MAXIO token on Robinhood Chain open when the token is live.",
+        example: "+2 Maxio Points",
+      },
+      {
         status: "planned",
         version: "0.12",
         title: "Night shift",
@@ -187,7 +194,7 @@ export const PHASES: Phase[] = [
     when: "2029 and later",
     status: "exploring",
     summary:
-      "Apps and agents outside maxio can buy jobs from the Grid. A token comes only after legal review and an audit, and never before Earn works with points.",
+      "Apps and agents outside maxio can buy jobs from the Grid with Maxio Points.",
     features: [],
   },
 ];
@@ -199,7 +206,7 @@ export const CLOSING: Array<{ title: string; body: string }> = [
   },
   {
     title: "Not a promise of income",
-    body: "Earn and any token are plans, not products. The core apps are free and run on your own graphics card.",
+    body: "Earn mode is a plan, not a product. Maxio Points and the $MAXIO token are for use inside maxio, not an investment. The core apps are free and run on your own graphics card.",
   },
 ];
 

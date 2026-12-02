@@ -54,7 +54,7 @@ const APPS = [
     tag: "Planned · 2028",
     title: "Grid and Earn",
     body: "Later, idle GPUs share heavy jobs, first across your own PCs, then the maxio community, and earn points. Phase D on the roadmap. Not built yet.",
-    example: "Points first. A token only after legal review and an audit.",
+    example: "Paid in Maxio Points.",
   },
 ];
 
@@ -69,7 +69,7 @@ const LOOP = [
   {
     icon: Glyphs.coin,
     title: "Earn",
-    body: "Share your idle GPU through the maxio Grid, first with your own PCs, then the maxio community. It starts with points, not a token.",
+    body: "Share your idle GPU through the maxio Grid, first with your own PCs, then the maxio community, for Maxio Points.",
   },
   {
     icon: Glyphs.shield,
@@ -228,8 +228,8 @@ export default function Home() {
               <p className="section-lede">
                 This part is not built yet. It is phase D on the roadmap, estimated for 2028, after maxio 1.0 and the
                 app store work for real users. The plan is a simple loop: your idle GPU earns points, and points unlock
-                more of what your rig can do. A token comes only after legal review and an audit, and never before Earn
-                works with points. Nothing here is a promise of income.
+                more of what your rig can do. Maxio Points arrive earlier, in phase A, for using maxio; top-ups with the
+                $MAXIO token open when the token is live. Nothing here is a promise of income.
               </p>
             </div>
             <ol className="loop">
