@@ -144,7 +144,8 @@ def test_chart_command_uses_the_remembered_screen(monkeypatch):
     seen = {}
     monkeypatch.setattr(apps, "read_chart", lambda png, q="": seen.update(png=png, q=q) or {"ok": True, "turn": 3})
     apps.remember_screen(b"PNGDATA")
-    assert apps.do("chart", 1, text="is this a breakout?") == {"ok": True, "turn": 3}
+    assert apps.do("chart", 1, text="is this a breakout?") == {"ok": True, "turn": 3, "earned": 2}
+    assert apps.LEDGER.balance() == 2  # reading a chart earns Maxio Points
     assert seen == {"png": b"PNGDATA", "q": "is this a breakout?"}
     monkeypatch.setitem(apps._screen, "at", apps.time.monotonic() - apps.SCREEN_KEEP - 1)  # too old
     assert apps.remembered_screen() == b""
@@ -164,7 +165,8 @@ def test_dropped_files_go_where_they_belong(tmp_path, monkeypatch):
     seen = {}
     monkeypatch.setattr(apps, "read_chart", lambda data, q="": seen.update(n=len(data)) or {"ok": True, "turn": 5})
     (tmp_path / "btc.png").write_bytes(b"x" * 10)
-    assert apps.do("drop", 1, path=str(tmp_path / "btc.png")) == {"ok": True, "turn": 5, "did": "chart.file"}
+    assert apps.do("drop", 1, path=str(tmp_path / "btc.png")) == {"ok": True, "turn": 5, "did": "chart.file",
+                                                                      "earned": 2}
     assert seen == {"n": 10}
 
 

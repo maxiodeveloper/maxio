@@ -23,6 +23,7 @@ COMMANDS = (
     ("/brief", "", "the morning news brief"),
     ("/score", "", "measure this PC"),
     ("/guard", "", "wallet approvals and checks before you sign"),
+    ("/points", "", "your Maxio Points and how to earn them"),
     ("/update", "", "look for a new version"),
     ("/help", "", "this list"),
 )

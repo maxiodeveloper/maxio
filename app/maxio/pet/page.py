@@ -20,6 +20,7 @@ from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, TELEMETRY, UPDATE, U
 from . import apps, router, voice
 from .context import Context
 from .. import settings
+from ..points.ledger import LEDGER
 from ..desk import store as desk_store
 
 CHAT_TITLE = "From the core"  # the one chat that holds what was asked through the pet
@@ -251,7 +252,7 @@ def dispatch(question: str) -> dict:
         return {"ok": True, "panel": "update"}
     if kind == "guard" and words:
         return apps.guard_input(words) or {"ok": True, "panel": "guard"}
-    if kind in ("brief", "score", "guard"):
+    if kind in ("brief", "score", "guard", "points"):
         return {"ok": True, "panel": {"brief": "desk"}.get(kind, kind)}
     if kind in ("pdf", "transcribe", "upscale"):  # the page opens the file dialog, then sends the file on
         pick, action = {"pdf": ("pdf", "ai.pdf"), "transcribe": ("audio", "studio.transcribe"),
@@ -284,6 +285,8 @@ def pet_app_route(key: str) -> JSONResponse:
     if panel is None:
         return JSONResponse({"error": "No such app"}, status_code=404)
     if key == "desk" and not DESK.busy:
+        if desk_store.unread():
+            LEDGER.earn("brief")  # reading a fresh brief earns points, once a day
         desk_store.mark_seen()
     return JSONResponse(panel, headers={"Cache-Control": "no-store"})
 

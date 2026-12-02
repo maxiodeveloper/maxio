@@ -27,6 +27,7 @@ from ..guard import tx as guard_tx
 from ..guard import words as guard_words
 from ..state import AI, DESK, GUARD, IMAGES, SCORE, STUDIO, UPDATE, UPSCALE
 from ..studio import images, speech, upscale
+from ..points.ledger import EARN, LEDGER
 
 PICTURE_SYSTEM = ("You look at a picture the user shared and answer their question about it in a few short "
                   "paragraphs. Say only what you can see or read in it. If it is a price chart, describe the trend "
@@ -176,6 +177,7 @@ def guard_input(question: str) -> dict | None:
         address = guard_store.watch(q)
         if not GUARD.scan(address):
             return {"ok": False, "error": "A scan is already running. Give it a moment."}
+        LEDGER.earn("guard")
         return {"ok": True, "panel": "guard"}
     named = ":" in q[:13] and "0x" in q and guard_chains.find(q.split(":")[0]) is not None
     if q[:2].lower() == "0x" or (q.startswith("{") and "primaryType" in q) or named:
@@ -185,6 +187,7 @@ def guard_input(question: str) -> dict | None:
             return {"ok": False, "error": str(exc)}
         except Exception:
             return {"ok": False, "error": "The chain could not be reached. Check the internet connection."}
+        LEDGER.earn("guard")
         return {"ok": True, "panel": "guard"}
     return None
 
@@ -193,11 +196,12 @@ def help_panel() -> dict:
     return {"title": "What I understand", "big": "", "text": router.help_text(), "actions": []}
 
 
-PANELS = {"help": help_panel, "guard": guard_panel, "score": score_panel, "desk": desk_panel, "studio": studio_panel, "ai": ai_panel, "update": update_panel}
+PANELS = {"help": help_panel, "guard": guard_panel, "score": score_panel, "desk": desk_panel, "studio": studio_panel,
+          "ai": ai_panel, "update": update_panel}
 
 
 def panel(key: str) -> dict | None:
-    build = PANELS.get(key)
+    build = points_panel if key == "points" else PANELS.get(key)
     return build() if build else None
 
 
@@ -248,8 +252,41 @@ def _busy_elsewhere() -> str:
     return ""
 
 
+# Actions that earn Maxio Points when they really start (see points/ledger.py for amounts and daily caps).
+EARNS = {"score.run": "score", "chart": "chart", "chart.file": "chart", "image": "image", "studio.upscale": "upscale",
+         "studio.transcribe": "transcribe", "ai.pdf": "pdf", "guard.scan": "guard"}
+
+
 def do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
-    """Run one action. Returns {"ok", "error"?, "turn"? (an answer is coming), "wait"?}."""
+    """Run one action. Returns {"ok", "error"?, "turn"? (an answer is coming), "wait"?, "earned"?}."""
+    reply = _do(action, pet_chat, path, text)
+    if reply.get("ok") and action in EARNS:
+        earned = LEDGER.earn(EARNS[action])
+        if earned:
+            reply["earned"] = earned.amount
+    return reply
+
+
+def points_panel() -> dict:
+    """Maxio Points: the balance, what earns them today, and the last few entries."""
+    entries = LEDGER.entries()
+    lines = ["Earned by using maxio on this PC. Each one counts a few times a day.", ""]
+    for reason, rule in EARN.items():
+        done = LEDGER.today(reason)
+        lines.append(f"- {rule.label}: **+{rule.points}** ({done} of {rule.per_day} today)")
+    if entries:
+        lines += ["", "**Latest**"]
+        for e in reversed(entries[-5:]):
+            what = EARN[e.reason].label if e.reason in EARN else ("Top-up with $MAXIO" if e.kind == "topup" else e.reason)
+            local = datetime.fromisoformat(e.at.replace("Z", "+00:00")).astimezone().isoformat()
+            lines.append(f"- {e.amount:+d} · {what} · {_when(local).lower()}")
+    lines += ["", "Spending points opens in the next version. Top-ups with $MAXIO open when the token is live."]
+    if entries and not LEDGER.verify():
+        lines += ["", "The points file on this PC was changed outside maxio, so this balance cannot be trusted."]
+    return {"title": "Maxio Points", "big": f"{LEDGER.balance():,}", "text": "\n".join(lines), "actions": []}
+
+
+def _do(action: str, pet_chat: int, path: str = "", text: str = "") -> dict:
     if action == "update.now":  # the user said yes: download, then the page asks to install
         if UPDATE.release is None:
             return {"ok": False, "error": "There is no newer version right now."}
